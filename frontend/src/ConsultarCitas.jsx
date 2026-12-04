@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useApi } from './apiSesion.js'
+import ReprogramarCita from './ReprogramarCita.jsx'
 
 function formatearHora(horaStr) {
   if (!horaStr) return ''
   return horaStr.slice(0, 5)
+}
+
+function opcionesDe(citas, claveId, claveNombre) {
+  const opciones = new Map(citas.map((cita) => [cita[claveId], cita[claveNombre]]))
+  return Array.from(opciones).sort((a, b) => a[1].localeCompare(b[1], 'es') || a[0] - b[0])
 }
 
 export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar }) {
@@ -13,6 +19,10 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
   const [error, setError] = useState('')
   const [mensajeAccion, setMensajeAccion] = useState('')
   const [filtroEstado, setFiltroEstado] = useState('TODAS')
+  const [filtroFecha, setFiltroFecha] = useState('')
+  const [filtroPaciente, setFiltroPaciente] = useState('')
+  const [filtroOdontologo, setFiltroOdontologo] = useState('')
+  const [citaEnEdicion, setCitaEnEdicion] = useState(null)
   const [procesandoId, setProcesandoId] = useState(null)
 
   useEffect(() => {
@@ -65,10 +75,20 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
     }
   }
 
-  const citasFiltradas = citas.filter((c) => {
-    if (filtroEstado === 'TODAS') return true
-    return c.estado === filtroEstado
-  })
+  function guardarHorario(actualizada) {
+    setCitas((lista) => lista.map((cita) => cita.id === actualizada.id ? actualizada : cita))
+    setCitaEnEdicion(null)
+    setMensajeAccion(`Cita #${actualizada.id} reprogramada correctamente.`)
+  }
+
+  const pacientes = opcionesDe(citas, 'pacienteId', 'pacienteNombre')
+  const odontologos = opcionesDe(citas, 'odontologoId', 'odontologoNombre')
+  const citasFiltradas = citas.filter((cita) => (
+    (filtroEstado === 'TODAS' || cita.estado === filtroEstado)
+    && (!filtroFecha || cita.fecha === filtroFecha)
+    && (!filtroPaciente || String(cita.pacienteId) === filtroPaciente)
+    && (!filtroOdontologo || String(cita.odontologoId) === filtroOdontologo)
+  )).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.hora.localeCompare(b.hora) || a.id - b.id)
 
   return (
     <main className="seccion-amplia">
@@ -92,23 +112,49 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
       </div>
 
       <div className="filtros-barra">
-        <label>
-          Filtrar por estado:
-          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+        <div className="campo-cita">
+          <label htmlFor="filtro-estado">Estado</label>
+          <select id="filtro-estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
             <option value="TODAS">Todas ({citas.length})</option>
             <option value="PROGRAMADA">Programadas ({citas.filter(c => c.estado === 'PROGRAMADA').length})</option>
             <option value="ATENDIDA">Atendidas ({citas.filter(c => c.estado === 'ATENDIDA').length})</option>
             <option value="CANCELADA">Canceladas ({citas.filter(c => c.estado === 'CANCELADA').length})</option>
           </select>
-        </label>
+        </div>
+        <div className="campo-cita">
+          <label htmlFor="filtro-fecha">Fecha</label>
+          <input id="filtro-fecha" type="date" value={filtroFecha} onChange={(evento) => setFiltroFecha(evento.target.value)} />
+        </div>
+        <div className="campo-cita">
+          <label htmlFor="filtro-paciente">Paciente</label>
+          <select id="filtro-paciente" value={filtroPaciente} onChange={(evento) => setFiltroPaciente(evento.target.value)}>
+            <option value="">Todos los pacientes</option>
+            {pacientes.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+        </div>
+        <div className="campo-cita">
+          <label htmlFor="filtro-odontologo">Odontólogo</label>
+          <select id="filtro-odontologo" value={filtroOdontologo} onChange={(evento) => setFiltroOdontologo(evento.target.value)}>
+            <option value="">Todos los odontólogos</option>
+            {odontologos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+        </div>
       </div>
+
+      {citaEnEdicion && (
+        <ReprogramarCita
+          cita={citaEnEdicion}
+          cerrar={() => setCitaEnEdicion(null)}
+          alGuardar={guardarHorario}
+        />
+      )}
 
       {mensajeAccion && <p className="confirmacion" role="status">{mensajeAccion}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {cargando && <p role="status">Cargando citas…</p>}
 
-      {!cargando && citasFiltradas.length === 0 && (
-        <p className="mensaje-vacio">No hay citas en este estado.</p>
+      {!cargando && !error && citasFiltradas.length === 0 && (
+        <p className="mensaje-vacio">No hay citas que coincidan con los filtros.</p>
       )}
 
       {!cargando && citasFiltradas.length > 0 && (
@@ -122,7 +168,7 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                 <th>Paciente</th>
                 <th>Odontólogo</th>
                 <th>Estado</th>
-                {puedeGestionar && <th>Acción</th>}
+                {puedeGestionar && <th>Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -141,14 +187,28 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                   {puedeGestionar && (
                     <td>
                       {c.estado === 'PROGRAMADA' ? (
-                        <button
-                          type="button"
-                          className="btn-peligro btn-sm"
-                          disabled={procesandoId === c.id}
-                          onClick={() => cancelarCita(c.id)}
-                        >
-                          {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
-                        </button>
+                        <div className="acciones-cita">
+                          <button
+                            type="button"
+                            className="btn-secundario btn-sm"
+                            disabled={procesandoId !== null || Boolean(citaEnEdicion)}
+                            onClick={() => {
+                              setError('')
+                              setMensajeAccion('')
+                              setCitaEnEdicion(c)
+                            }}
+                          >
+                            Reprogramar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-peligro btn-sm"
+                            disabled={procesandoId !== null || Boolean(citaEnEdicion)}
+                            onClick={() => cancelarCita(c.id)}
+                          >
+                            {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
+                          </button>
+                        </div>
                       ) : (
                         <span className="texto-muted">—</span>
                       )}

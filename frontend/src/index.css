@@ -576,13 +576,36 @@ tr:hover td {
 }
 
 .filtros-barra {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 1rem;
-  align-items: center;
   margin-bottom: 1rem;
 }
 
-.filtros-barra select {
-  width: auto;
-  min-width: 12rem;
+.filtros-barra .campo-cita {
+  min-width: 0;
+}
+
+.acciones-cita {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel-reprogramar {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #f4f8f7;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.6rem;
+}
+
+.panel-reprogramar p {
+  margin-top: 0;
+}
+
+.campos-reprogramar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
 }
