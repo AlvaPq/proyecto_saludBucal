@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApi } from './apiSesion.js'
+import RegistrarPaciente from './RegistrarPaciente.jsx'
 
 function normalizar(texto) {
   return texto
@@ -9,12 +10,14 @@ function normalizar(texto) {
     .replace(/\p{Diacritic}/gu, '')
 }
 
-export default function ConsultarPacientes({ volver }) {
+export default function ConsultarPacientes({ volver, puedeEditar }) {
   const fetchApi = useApi()
   const [pacientes, setPacientes] = useState([])
   const [busqueda, setBusqueda] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [pacienteEnEdicion, setPacienteEnEdicion] = useState(null)
+  const [confirmacion, setConfirmacion] = useState('')
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -52,6 +55,23 @@ export default function ConsultarPacientes({ volver }) {
     return paciente.dni.includes(criterio) || nombreCompleto.includes(criterio)
   })
 
+  function actualizarListado(actualizado) {
+    setPacientes((lista) => lista.map((paciente) => paciente.id === actualizado.id ? actualizado : paciente))
+    setPacienteEnEdicion(null)
+    setBusqueda('')
+    setConfirmacion('Datos del paciente actualizados correctamente.')
+  }
+
+  if (pacienteEnEdicion) {
+    return (
+      <RegistrarPaciente
+        pacienteOriginal={pacienteEnEdicion}
+        alActualizar={actualizarListado}
+        irAConsulta={() => setPacienteEnEdicion(null)}
+      />
+    )
+  }
+
   return (
     <main className="consulta-pacientes">
       <div className="encabezado-seccion">
@@ -73,6 +93,7 @@ export default function ConsultarPacientes({ volver }) {
       </label>
 
       {cargando && <p role="status">Cargando pacientes…</p>}
+      {confirmacion && <p className="confirmacion" role="status">{confirmacion}</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
       {!cargando && !error && (
@@ -91,6 +112,7 @@ export default function ConsultarPacientes({ volver }) {
                   <th scope="col">Nombres</th>
                   <th scope="col">Apellidos</th>
                   <th scope="col">Edad</th>
+                  {puedeEditar && <th scope="col">Acción</th>}
                 </tr>
               </thead>
               <tbody>
@@ -100,6 +122,21 @@ export default function ConsultarPacientes({ volver }) {
                     <td>{paciente.nombre}</td>
                     <td>{paciente.apellidos}</td>
                     <td>{paciente.edad}</td>
+                    {puedeEditar && (
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-secundario btn-sm"
+                          aria-label={`Editar a ${paciente.nombre} ${paciente.apellidos}`}
+                          onClick={() => {
+                            setConfirmacion('')
+                            setPacienteEnEdicion(paciente)
+                          }}
+                        >
+                          Editar
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

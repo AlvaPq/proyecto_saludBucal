@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useApi } from './apiSesion.js'
 
-export default function RegistrarPaciente({ irAConsulta, volver }) {
+export default function RegistrarPaciente({ irAConsulta, pacienteOriginal, alActualizar }) {
   const fetchApi = useApi()
+  const editando = Boolean(pacienteOriginal)
   const [guardando, setGuardando] = useState(false)
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
 
-  async function registrar(evento) {
+  async function guardarPaciente(evento) {
     evento.preventDefault()
 
     const formulario = evento.currentTarget
@@ -30,11 +31,17 @@ export default function RegistrarPaciente({ irAConsulta, volver }) {
     setGuardando(true)
 
     try {
-      const respuesta = await fetchApi('/api/pacientes', {
-        method: 'POST',
+      const ruta = editando ? `/api/pacientes/${pacienteOriginal.id}` : '/api/pacientes'
+      const respuesta = await fetchApi(ruta, {
+        method: editando ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(paciente),
       })
+
+      if (editando && respuesta.ok) {
+        alActualizar(await respuesta.json())
+        return
+      }
 
       if (respuesta.status === 201) {
         formulario.reset()
@@ -52,7 +59,7 @@ export default function RegistrarPaciente({ irAConsulta, volver }) {
         const detalles = Object.values(datos?.detalles ?? {}).join(' ')
         setError(detalles || datos?.mensaje || 'Revisa los datos ingresados.')
       } else {
-        setError('No se pudo guardar el paciente. Revisa que el backend esté en ejecución.')
+        setError(datos?.mensaje || 'No se pudo guardar el paciente.')
       }
     } catch {
       setError('No se pudo conectar con el servidor. Inténtalo de nuevo.')
@@ -64,19 +71,20 @@ export default function RegistrarPaciente({ irAConsulta, volver }) {
   return (
     <main>
       <div className="encabezado-seccion">
-        <h1>Registrar paciente</h1>
+        <h1>{editando ? 'Editar paciente' : 'Registrar paciente'}</h1>
         {irAConsulta && (
-          <button type="button" className="btn-secundario" onClick={irAConsulta}>
-            Ver Pacientes →
+          <button type="button" className="btn-secundario" onClick={irAConsulta} disabled={guardando}>
+            {editando ? 'Volver a pacientes' : 'Ver Pacientes →'}
           </button>
         )}
       </div>
 
-      <form onSubmit={registrar}>
+      <form onSubmit={guardarPaciente} aria-busy={guardando}>
         <label>
           DNI
           <input
             name="dni"
+            defaultValue={pacienteOriginal?.dni}
             inputMode="numeric"
             pattern="[0-9]{8}"
             maxLength={8}
@@ -88,21 +96,21 @@ export default function RegistrarPaciente({ irAConsulta, volver }) {
 
         <label>
           Nombres
-          <input name="nombres" maxLength={100} placeholder="Ej. Juan Carlos" required />
+          <input name="nombres" defaultValue={pacienteOriginal?.nombre} maxLength={100} placeholder="Ej. Juan Carlos" required />
         </label>
 
         <label>
           Apellidos
-          <input name="apellidos" maxLength={100} placeholder="Ej. Pérez Quispe" required />
+          <input name="apellidos" defaultValue={pacienteOriginal?.apellidos} maxLength={100} placeholder="Ej. Pérez Quispe" required />
         </label>
 
         <label>
           Edad
-          <input name="edad" type="number" min={0} max={130} step={1} placeholder="Ej. 25" required />
+          <input name="edad" defaultValue={pacienteOriginal?.edad} type="number" min={0} max={130} step={1} placeholder="Ej. 25" required />
         </label>
 
         <button type="submit" disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar paciente'}
+          {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar paciente'}
         </button>
       </form>
 

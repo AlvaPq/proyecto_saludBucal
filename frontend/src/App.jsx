@@ -178,6 +178,7 @@ function PanelSalud({ sesion, cerrarSesion }) {
 
         {pantalla === 'consulta-pacientes' && (
           <ConsultarPacientes
+            puedeEditar={puedeGestionar}
             volver={puedeGestionar ? () => setPantalla('registro-paciente') : undefined}
           />
         )}
