@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
+import { useApi } from './apiSesion.js'
 
 function formatearHora(horaStr) {
   if (!horaStr) return ''
   return horaStr.slice(0, 5)
 }
 
-export default function ConsultarCitas({ irAProgramar, volver }) {
+export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar }) {
+  const fetchApi = useApi()
   const [citas, setCitas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -13,26 +15,26 @@ export default function ConsultarCitas({ irAProgramar, volver }) {
   const [filtroEstado, setFiltroEstado] = useState('TODAS')
   const [procesandoId, setProcesandoId] = useState(null)
 
-  async function cargarCitas(signal) {
-    try {
-      const respuesta = await fetch('/api/citas', { signal })
-      if (!respuesta.ok) throw new Error('Error al obtener citas')
-      const datos = await respuesta.json()
-      setCitas(datos)
-    } catch (err) {
-      if (!signal?.aborted) {
-        setError('No se pudo cargar la lista de citas.')
-      }
-    } finally {
-      if (!signal?.aborted) setCargando(false)
-    }
-  }
-
   useEffect(() => {
     const controlador = new AbortController()
-    cargarCitas(controlador.signal)
+    const { signal } = controlador
+
+    async function cargarCitas() {
+      try {
+        const respuesta = await fetchApi('/api/citas', { signal })
+        if (!respuesta.ok) throw new Error('Error al obtener citas')
+        const datos = await respuesta.json()
+        if (!signal.aborted) setCitas(datos)
+      } catch {
+        if (!signal.aborted) setError('No se pudo cargar la lista de citas.')
+      } finally {
+        if (!signal.aborted) setCargando(false)
+      }
+    }
+
+    cargarCitas()
     return () => controlador.abort()
-  }, [])
+  }, [fetchApi])
 
   async function cancelarCita(id) {
     if (!window.confirm('¿Seguro que deseas cancelar esta cita?')) return
@@ -42,7 +44,7 @@ export default function ConsultarCitas({ irAProgramar, volver }) {
     setError('')
 
     try {
-      const respuesta = await fetch(`/api/citas/${id}/cancelar`, {
+      const respuesta = await fetchApi(`/api/citas/${id}/cancelar`, {
         method: 'PATCH',
       })
 
@@ -120,7 +122,7 @@ export default function ConsultarCitas({ irAProgramar, volver }) {
                 <th>Paciente</th>
                 <th>Odontólogo</th>
                 <th>Estado</th>
-                <th>Acción</th>
+                {puedeGestionar && <th>Acción</th>}
               </tr>
             </thead>
             <tbody>
@@ -136,20 +138,22 @@ export default function ConsultarCitas({ irAProgramar, volver }) {
                       {c.estado}
                     </span>
                   </td>
-                  <td>
-                    {c.estado === 'PROGRAMADA' ? (
-                      <button
-                        type="button"
-                        className="btn-peligro btn-sm"
-                        disabled={procesandoId === c.id}
-                        onClick={() => cancelarCita(c.id)}
-                      >
-                        {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
-                      </button>
-                    ) : (
-                      <span className="texto-muted">—</span>
-                    )}
-                  </td>
+                  {puedeGestionar && (
+                    <td>
+                      {c.estado === 'PROGRAMADA' ? (
+                        <button
+                          type="button"
+                          className="btn-peligro btn-sm"
+                          disabled={procesandoId === c.id}
+                          onClick={() => cancelarCita(c.id)}
+                        >
+                          {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
+                        </button>
+                      ) : (
+                        <span className="texto-muted">—</span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

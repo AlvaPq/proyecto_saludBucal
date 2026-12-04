@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useApi } from './apiSesion.js'
 
 function normalizar(texto) {
   return texto
@@ -8,7 +9,14 @@ function normalizar(texto) {
     .replace(/\p{Diacritic}/gu, '')
 }
 
-export default function RegistrarOdontologo({ volver }) {
+async function obtenerOdontologos(fetchApi, signal) {
+  const respuesta = await fetchApi('/api/odontologos', { signal })
+  if (!respuesta.ok) throw new Error('No se pudo cargar la lista de odontólogos.')
+  return respuesta.json()
+}
+
+export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
+  const fetchApi = useApi()
   const [odontologos, setOdontologos] = useState([])
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
@@ -16,26 +24,24 @@ export default function RegistrarOdontologo({ volver }) {
   const [error, setError] = useState('')
   const [busqueda, setBusqueda] = useState('')
 
-  async function cargarOdontologos(signal) {
-    try {
-      const respuesta = await fetch('/api/odontologos', { signal })
-      if (!respuesta.ok) throw new Error('Error al cargar odontólogos')
-      const datos = await respuesta.json()
-      setOdontologos(datos)
-    } catch (err) {
-      if (!signal?.aborted) {
-        setError('No se pudo cargar la lista de odontólogos.')
-      }
-    } finally {
-      if (!signal?.aborted) setCargando(false)
-    }
-  }
-
   useEffect(() => {
     const controlador = new AbortController()
-    cargarOdontologos(controlador.signal)
+    const { signal } = controlador
+
+    async function cargarOdontologos() {
+      try {
+        const datos = await obtenerOdontologos(fetchApi, signal)
+        if (!signal.aborted) setOdontologos(datos)
+      } catch {
+        if (!signal.aborted) setError('No se pudo cargar la lista de odontólogos.')
+      } finally {
+        if (!signal.aborted) setCargando(false)
+      }
+    }
+
+    cargarOdontologos()
     return () => controlador.abort()
-  }, [])
+  }, [fetchApi])
 
   async function registrar(evento) {
     evento.preventDefault()
@@ -52,7 +58,7 @@ export default function RegistrarOdontologo({ volver }) {
     setGuardando(true)
 
     try {
-      const respuesta = await fetch('/api/odontologos', {
+      const respuesta = await fetchApi('/api/odontologos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(nuevo),
@@ -61,7 +67,12 @@ export default function RegistrarOdontologo({ volver }) {
       if (respuesta.status === 201) {
         formulario.reset()
         setConfirmacion(`Odontólogo(a) ${nuevo.nombres} ${nuevo.apellidos} registrado(a) correctamente.`)
-        await cargarOdontologos()
+        try {
+          const lista = await obtenerOdontologos(fetchApi)
+          setOdontologos(lista)
+        } catch {
+          setError('El registro se guardó, pero no se pudo actualizar la lista.')
+        }
         return
       }
 
@@ -98,40 +109,42 @@ export default function RegistrarOdontologo({ volver }) {
         )}
       </div>
 
-      <div className="grid-dos-columnas">
-        <section className="tarjeta-formulario">
-          <h2>Registrar Odontólogo</h2>
-          <form onSubmit={registrar}>
-            <label>
-              DNI
-              <input
-                name="dni"
-                inputMode="numeric"
-                pattern="[0-9]{8}"
-                maxLength={8}
-                placeholder="8 dígitos"
-                required
-              />
-            </label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className={puedeRegistrar ? 'grid-dos-columnas' : undefined}>
+        {puedeRegistrar && (
+          <section className="tarjeta-formulario">
+            <h2>Registrar Odontólogo</h2>
+            <form onSubmit={registrar}>
+              <label>
+                DNI
+                <input
+                  name="dni"
+                  inputMode="numeric"
+                  pattern="[0-9]{8}"
+                  maxLength={8}
+                  placeholder="8 dígitos"
+                  required
+                />
+              </label>
 
-            <label>
-              Nombres
-              <input name="nombres" maxLength={100} placeholder="Ej. Carlos Alberto" required />
-            </label>
+              <label>
+                Nombres
+                <input name="nombres" maxLength={100} placeholder="Ej. Carlos Alberto" required />
+              </label>
 
-            <label>
-              Apellidos
-              <input name="apellidos" maxLength={100} placeholder="Ej. Mendoza Vargas" required />
-            </label>
+              <label>
+                Apellidos
+                <input name="apellidos" maxLength={100} placeholder="Ej. Mendoza Vargas" required />
+              </label>
 
-            <button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar Odontólogo'}
-            </button>
+              <button type="submit" disabled={guardando}>
+                {guardando ? 'Guardando…' : 'Guardar Odontólogo'}
+              </button>
 
-            {confirmacion && <p className="confirmacion" role="status">{confirmacion}</p>}
-            {error && <p className="error" role="alert">{error}</p>}
-          </form>
-        </section>
+              {confirmacion && <p className="confirmacion" role="status">{confirmacion}</p>}
+            </form>
+          </section>
+        )}
 
         <section className="tarjeta-lista">
           <h2>Odontólogos del Staff ({odontologos.length})</h2>
@@ -144,7 +157,7 @@ export default function RegistrarOdontologo({ volver }) {
 
           {cargando && <p>Cargando odontólogos…</p>}
 
-          {!cargando && filtrados.length === 0 && (
+          {!cargando && !error && filtrados.length === 0 && (
             <p className="mensaje-vacio">No hay odontólogos que coincidan con la búsqueda.</p>
           )}
 

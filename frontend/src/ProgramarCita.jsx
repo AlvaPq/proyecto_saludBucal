@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useApi } from './apiSesion.js'
 
-async function cargarOpciones(ruta, signal) {
-  const respuesta = await fetch(ruta, { signal })
+async function cargarOpciones(fetchApi, ruta, signal) {
+  const respuesta = await fetchApi(ruta, { signal })
   if (!respuesta.ok) {
     throw new Error('No se pudo cargar el catálogo.')
   }
@@ -9,6 +10,7 @@ async function cargarOpciones(ruta, signal) {
 }
 
 export default function ProgramarCita({ volver }) {
+  const fetchApi = useApi()
   const [pacientes, setPacientes] = useState([])
   const [odontologos, setOdontologos] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -28,8 +30,8 @@ export default function ProgramarCita({ volver }) {
     async function cargarCatalogos() {
       try {
         const [listaPacientes, listaOdontologos] = await Promise.all([
-          cargarOpciones('/api/pacientes', controlador.signal),
-          cargarOpciones('/api/odontologos', controlador.signal),
+          cargarOpciones(fetchApi, '/api/pacientes', controlador.signal),
+          cargarOpciones(fetchApi, '/api/odontologos', controlador.signal),
         ])
         if (!controlador.signal.aborted) {
           setPacientes(listaPacientes)
@@ -48,7 +50,7 @@ export default function ProgramarCita({ volver }) {
 
     cargarCatalogos()
     return () => controlador.abort()
-  }, [])
+  }, [fetchApi])
 
   async function guardarCita(evento) {
     evento.preventDefault()
@@ -67,7 +69,7 @@ export default function ProgramarCita({ volver }) {
     setError('')
 
     try {
-      const respuesta = await fetch('/api/citas', {
+      const respuesta = await fetchApi('/api/citas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cita),

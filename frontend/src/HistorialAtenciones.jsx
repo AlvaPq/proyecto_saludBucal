@@ -1,7 +1,9 @@
 
 import { useState } from 'react'
+import { useApi } from './apiSesion.js'
 
 export default function HistorialAtenciones({ volver }) {
+  const fetchApi = useApi()
   const [tipoBusqueda, setTipoBusqueda] = useState('dni')
   const [busqueda, setBusqueda] = useState('')
   const [atenciones, setAtenciones] = useState([])
@@ -34,7 +36,7 @@ export default function HistorialAtenciones({ volver }) {
       : `/api/atenciones/historial/nombre?nombre=${encodeURIComponent(valor)}`
 
     try {
-      const respuesta = await fetch(ruta)
+      const respuesta = await fetchApi(ruta)
       const datos = await respuesta.json().catch(() => null)
 
       if (!respuesta.ok) {

@@ -1,7 +1,9 @@
 
 import { useEffect, useState } from 'react'
+import { useApi } from './apiSesion.js'
 
 export default function RegistrarAtencion({ volver }) {
+  const fetchApi = useApi()
   const [pacientes, setPacientes] = useState([])
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
@@ -13,7 +15,7 @@ export default function RegistrarAtencion({ volver }) {
 
     async function cargarPacientes() {
       try {
-        const respuesta = await fetch('/api/pacientes', {
+        const respuesta = await fetchApi('/api/pacientes', {
           signal: controlador.signal,
         })
 
@@ -40,7 +42,7 @@ export default function RegistrarAtencion({ volver }) {
     cargarPacientes()
 
     return () => controlador.abort()
-  }, [])
+  }, [fetchApi])
 
   async function guardarAtencion(evento) {
     evento.preventDefault()
@@ -60,7 +62,7 @@ export default function RegistrarAtencion({ volver }) {
     setError('')
 
     try {
-      const respuesta = await fetch('/api/atenciones', {
+      const respuesta = await fetchApi('/api/atenciones', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

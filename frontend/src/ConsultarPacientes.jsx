@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useApi } from './apiSesion.js'
 
 function normalizar(texto) {
   return texto
@@ -9,6 +10,7 @@ function normalizar(texto) {
 }
 
 export default function ConsultarPacientes({ volver }) {
+  const fetchApi = useApi()
   const [pacientes, setPacientes] = useState([])
   const [busqueda, setBusqueda] = useState('')
   const [cargando, setCargando] = useState(true)
@@ -19,7 +21,7 @@ export default function ConsultarPacientes({ volver }) {
 
     async function cargarPacientes() {
       try {
-        const respuesta = await fetch('/api/pacientes', {
+        const respuesta = await fetchApi('/api/pacientes', {
           signal: controlador.signal,
         })
 
@@ -42,7 +44,7 @@ export default function ConsultarPacientes({ volver }) {
 
     cargarPacientes()
     return () => controlador.abort()
-  }, [])
+  }, [fetchApi])
 
   const criterio = normalizar(busqueda)
   const resultados = pacientes.filter((paciente) => {

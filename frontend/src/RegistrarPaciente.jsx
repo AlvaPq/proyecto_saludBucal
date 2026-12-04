@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useApi } from './apiSesion.js'
 
 export default function RegistrarPaciente({ irAConsulta, volver }) {
+  const fetchApi = useApi()
   const [guardando, setGuardando] = useState(false)
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
@@ -28,7 +30,7 @@ export default function RegistrarPaciente({ irAConsulta, volver }) {
     setGuardando(true)
 
     try {
-      const respuesta = await fetch('/api/pacientes', {
+      const respuesta = await fetchApi('/api/pacientes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(paciente),

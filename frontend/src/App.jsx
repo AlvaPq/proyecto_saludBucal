@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import IniciarSesion from './IniciarSesion.jsx'
+import { ApiSesion } from './apiSesion.js'
 import RegistrarPaciente from './RegistrarPaciente.jsx'
 import ConsultarPacientes from './ConsultarPacientes.jsx'
 import RegistrarOdontologo from './RegistrarOdontologo.jsx'
@@ -8,7 +10,44 @@ import RegistrarAtencion from './RegistrarAtencion.jsx'
 import HistorialAtenciones from './HistorialAtenciones.jsx'
 
 export default function App() {
+  const [acceso, setAcceso] = useState({ sesion: null, aviso: '' })
+  const { sesion, aviso } = acceso
+  const fetchApi = useCallback(async (ruta, opciones = {}) => {
+    const headers = new Headers(opciones.headers)
+    headers.set('Authorization', `Bearer ${sesion.token}`)
+    const respuesta = await fetch(ruta, { ...opciones, headers })
+
+    if (respuesta.status === 401) {
+      setAcceso((actual) => actual.sesion === sesion
+        ? { sesion: null, aviso: 'Tu sesión dejó de ser válida. Vuelve a iniciar sesión.' }
+        : actual)
+    }
+
+    return respuesta
+  }, [sesion])
+
+  if (!sesion) {
+    return <IniciarSesion aviso={aviso} alIngresar={(datos) => setAcceso({ sesion: datos, aviso: '' })} />
+  }
+
+  return (
+    <ApiSesion.Provider value={fetchApi}>
+      <PanelSalud sesion={sesion} cerrarSesion={() => setAcceso({ sesion: null, aviso: '' })} />
+    </ApiSesion.Provider>
+  )
+}
+
+const nombresRoles = {
+  ADMIN: 'Administrador',
+  RECEPCIONISTA: 'Recepción',
+  ODONTOLOGO: 'Odontología',
+}
+
+function PanelSalud({ sesion, cerrarSesion }) {
   const [pantalla, setPantalla] = useState('citas')
+  const puedeGestionar = sesion.rol === 'ADMIN' || sesion.rol === 'RECEPCIONISTA'
+  const puedeRegistrarOdontologos = sesion.rol === 'ADMIN'
+  const puedeRegistrarAtenciones = sesion.rol === 'ODONTOLOGO'
 
   return (
     <div className="app-layout">
@@ -51,6 +90,10 @@ export default function App() {
               📋 Atenciones
             </button>
           </nav>
+          <div className="sesion-acciones">
+            <span>{sesion.nombreCompleto || sesion.username} · {nombresRoles[sesion.rol] || sesion.rol}</span>
+            <button type="button" className="nav-btn" onClick={cerrarSesion}>Cerrar sesión</button>
+          </div>
         </div>
       </header>
 
@@ -67,14 +110,16 @@ export default function App() {
               >
                 Ver Citas Programadas
               </button>
-              <button
-                type="button"
-                className={`btn-sm ${pantalla === 'programar-cita' ? 'btn-secundario' : ''}`}
-                style={pantalla === 'programar-cita' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
-                onClick={() => setPantalla('programar-cita')}
-              >
-                + Programar Cita
-              </button>
+              {puedeGestionar && (
+                <button
+                  type="button"
+                  className={`btn-sm ${pantalla === 'programar-cita' ? 'btn-secundario' : ''}`}
+                  style={pantalla === 'programar-cita' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
+                  onClick={() => setPantalla('programar-cita')}
+                >
+                  + Programar Cita
+                </button>
+              )}
             </>
           )}
 
@@ -88,14 +133,16 @@ export default function App() {
               >
                 Consultar Pacientes
               </button>
-              <button
-                type="button"
-                className={`btn-sm ${pantalla === 'registro-paciente' ? 'btn-secundario' : ''}`}
-                style={pantalla === 'registro-paciente' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
-                onClick={() => setPantalla('registro-paciente')}
-              >
-                + Registrar Paciente
-              </button>
+              {puedeGestionar && (
+                <button
+                  type="button"
+                  className={`btn-sm ${pantalla === 'registro-paciente' ? 'btn-secundario' : ''}`}
+                  style={pantalla === 'registro-paciente' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
+                  onClick={() => setPantalla('registro-paciente')}
+                >
+                  + Registrar Paciente
+                </button>
+              )}
             </>
           )}
 
@@ -109,46 +156,53 @@ export default function App() {
               >
                 Consultar Historial Clínico
               </button>
-              <button
-                type="button"
-                className={`btn-sm ${pantalla === 'atencion' ? 'btn-secundario' : ''}`}
-                style={pantalla === 'atencion' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
-                onClick={() => setPantalla('atencion')}
-              >
-                + Registrar Nueva Atención
-              </button>
+              {puedeRegistrarAtenciones && (
+                <button
+                  type="button"
+                  className={`btn-sm ${pantalla === 'atencion' ? 'btn-secundario' : ''}`}
+                  style={pantalla === 'atencion' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
+                  onClick={() => setPantalla('atencion')}
+                >
+                  + Registrar Nueva Atención
+                </button>
+              )}
             </>
           )}
         </div>
       </div>
 
       <div className="app-cuerpo">
-        {pantalla === 'registro-paciente' && (
+        {pantalla === 'registro-paciente' && puedeGestionar && (
           <RegistrarPaciente irAConsulta={() => setPantalla('consulta-pacientes')} />
         )}
 
         {pantalla === 'consulta-pacientes' && (
-          <ConsultarPacientes volver={() => setPantalla('registro-paciente')} />
+          <ConsultarPacientes
+            volver={puedeGestionar ? () => setPantalla('registro-paciente') : undefined}
+          />
         )}
 
         {pantalla === 'odontologos' && (
-          <RegistrarOdontologo />
+          <RegistrarOdontologo puedeRegistrar={puedeRegistrarOdontologos} />
         )}
 
         {pantalla === 'citas' && (
-          <ConsultarCitas irAProgramar={() => setPantalla('programar-cita')} />
+          <ConsultarCitas
+            puedeGestionar={puedeGestionar}
+            irAProgramar={puedeGestionar ? () => setPantalla('programar-cita') : undefined}
+          />
         )}
 
-        {pantalla === 'programar-cita' && (
+        {pantalla === 'programar-cita' && puedeGestionar && (
           <ProgramarCita volver={() => setPantalla('citas')} />
         )}
 
-        {pantalla === 'atencion' && (
+        {pantalla === 'atencion' && puedeRegistrarAtenciones && (
           <RegistrarAtencion volver={() => setPantalla('historial')} />
         )}
 
         {pantalla === 'historial' && (
-          <HistorialAtenciones volver={() => setPantalla('atencion')} />
+          <HistorialAtenciones volver={puedeRegistrarAtenciones ? () => setPantalla('atencion') : undefined} />
         )}
       </div>
     </div>
