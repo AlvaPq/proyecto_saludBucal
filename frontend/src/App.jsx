@@ -8,6 +8,7 @@ import ProgramarCita from './ProgramarCita.jsx'
 import ConsultarCitas from './ConsultarCitas.jsx'
 import RegistrarAtencion from './RegistrarAtencion.jsx'
 import HistorialAtenciones from './HistorialAtenciones.jsx'
+import GestionUsuarios from './GestionUsuarios.jsx'
 
 export default function App() {
   const [acceso, setAcceso] = useState({ sesion: null, aviso: '' })
@@ -45,8 +46,8 @@ const nombresRoles = {
 
 function PanelSalud({ sesion, cerrarSesion }) {
   const [pantalla, setPantalla] = useState('citas')
-  const puedeGestionar = sesion.rol === 'ADMIN' || sesion.rol === 'RECEPCIONISTA'
-  const puedeRegistrarOdontologos = sesion.rol === 'ADMIN'
+  const esAdministrador = sesion.rol === 'ADMIN'
+  const puedeGestionar = esAdministrador || sesion.rol === 'RECEPCIONISTA'
   const puedeRegistrarAtenciones = sesion.rol === 'ODONTOLOGO'
 
   return (
@@ -89,6 +90,16 @@ function PanelSalud({ sesion, cerrarSesion }) {
             >
               📋 Atenciones
             </button>
+            {esAdministrador && (
+              <button
+                type="button"
+                className={`nav-btn ${pantalla === 'usuarios' ? 'activo' : ''}`}
+                aria-current={pantalla === 'usuarios' ? 'page' : undefined}
+                onClick={() => setPantalla('usuarios')}
+              >
+                Usuarios
+              </button>
+            )}
           </nav>
           <div className="sesion-acciones">
             <span>{sesion.nombreCompleto || sesion.username} · {nombresRoles[sesion.rol] || sesion.rol}</span>
@@ -184,8 +195,10 @@ function PanelSalud({ sesion, cerrarSesion }) {
         )}
 
         {pantalla === 'odontologos' && (
-          <RegistrarOdontologo puedeRegistrar={puedeRegistrarOdontologos} />
+          <RegistrarOdontologo puedeRegistrar={esAdministrador} />
         )}
+
+        {pantalla === 'usuarios' && esAdministrador && <GestionUsuarios />}
 
         {pantalla === 'citas' && (
           <ConsultarCitas

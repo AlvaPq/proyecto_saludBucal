@@ -505,6 +505,66 @@ button:disabled {
   padding: 1.5rem;
 }
 
+.panel-usuarios {
+  box-sizing: border-box;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.panel-usuarios .encabezado-seccion h1 {
+  margin: 0;
+}
+
+.usuarios-columnas {
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  gap: 1rem;
+}
+
+.usuarios-columnas > section {
+  min-width: 0;
+  padding: clamp(0.8rem, 3vw, 1.3rem);
+}
+
+.panel-usuarios fieldset {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel-usuarios td {
+  overflow-wrap: anywhere;
+}
+
+.panel-usuarios td small {
+  display: block;
+  margin-top: 0.25rem;
+  color: #496b64;
+}
+
+.usuario-estado {
+  display: inline-block;
+  border-radius: 1rem;
+  padding: 0.25rem 0.6rem;
+  background: #eeeff1;
+  color: #48545d;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.usuario-estado-activo {
+  background: #e6f6ee;
+  color: #146147;
+}
+
+@media (max-width: 960px) {
+  .usuarios-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Tablas */
 .tabla-contenedor,
 .tabla-pacientes,
