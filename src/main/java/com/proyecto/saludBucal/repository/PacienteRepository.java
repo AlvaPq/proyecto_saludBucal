@@ -13,7 +13,9 @@ import com.proyecto.saludBucal.entity.Paciente;
 @Repository
 public interface PacienteRepository extends JpaRepository<Paciente, Integer> {
 	boolean existsByDni(String dni);
-	 Optional<Paciente> findByDni(String dni);
+
+	@Query("SELECT p FROM Paciente p WHERE p.dni = :dni")
+	Optional<Paciente> findByDni(String dni);
 	 
 	 @Query("""
 			    SELECT p FROM Paciente p
@@ -21,5 +23,7 @@ public interface PacienteRepository extends JpaRepository<Paciente, Integer> {
 			       OR LOWER(p.apellidos) LIKE LOWER(CONCAT('%', :nombre, '%'))
 			""")
 			List<Paciente> buscarPorNombre(@Param("nombre") String nombre);
+	 
+	 boolean existsByDniAndIdNot(String dni, Integer id);
 
 }

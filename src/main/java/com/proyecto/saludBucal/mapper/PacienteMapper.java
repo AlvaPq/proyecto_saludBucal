@@ -20,7 +20,15 @@ public class PacienteMapper {
                 .build();
     }
 
-
+    public void actualizarDesdeRequest(
+            PacienteRequest request, Paciente paciente) 
+    {
+        paciente.setDni(request.getDni());
+        paciente.setNombre(request.getNombres());
+        paciente.setApellidos(request.getApellidos());
+        paciente.setEdad(request.getEdad());
+    }
+    
     public PacienteResponse toResponse(Paciente paciente) {
 
         return PacienteResponse.builder()

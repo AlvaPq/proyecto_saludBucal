@@ -159,4 +159,41 @@ public class GlobalExceptionHandler {
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
+
+@ExceptionHandler(UsuarioNoEncontradoException.class)
+public ResponseEntity<ErrorResponse> manejarUsuarioNoEncontrado(
+        UsuarioNoEncontradoException ex) {
+    ErrorResponse error = ErrorResponse.builder()
+            .fecha(LocalDateTime.now())
+            .status(HttpStatus.NOT_FOUND.value())
+            .error("Usuario no encontrado")
+            .mensaje(ex.getMessage())
+            .build();
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+}
+
+@ExceptionHandler(UsuarioDuplicadoException.class)
+public ResponseEntity<ErrorResponse> manejarUsuarioDuplicado(
+        UsuarioDuplicadoException ex) {
+    ErrorResponse error = ErrorResponse.builder()
+            .fecha(LocalDateTime.now())
+            .status(HttpStatus.CONFLICT.value())
+            .error("Usuario duplicado")
+            .mensaje(ex.getMessage())
+            .build();
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+}
+
+@ExceptionHandler(ReglaUsuarioException.class)
+public ResponseEntity<ErrorResponse> manejarReglaUsuario(
+        ReglaUsuarioException ex) {
+    ErrorResponse error = ErrorResponse.builder()
+            .fecha(LocalDateTime.now())
+            .status(HttpStatus.CONFLICT.value())
+            .error("Conflicto de usuario")
+            .mensaje(ex.getMessage())
+            .build();
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+}
+
 }

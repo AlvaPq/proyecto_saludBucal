@@ -11,5 +11,6 @@ public interface PacienteService {
     List<PacienteResponse> listarPacientes();
     PacienteResponse buscarPacientePorId(Integer id);
     PacienteResponse buscarPacientePorDni(String dni);
+    PacienteResponse actualizarPaciente(Integer id, PacienteRequest request);
 
 }

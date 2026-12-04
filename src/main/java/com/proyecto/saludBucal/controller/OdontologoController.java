@@ -2,9 +2,8 @@ package com.proyecto.saludBucal.controller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -21,7 +20,7 @@ import com.proyecto.saludBucal.service.OdontologoService;
 public class OdontologoController {
 
     private final OdontologoService odontologoService;
-
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<OdontologoResponse> registrarOdontologo(
             @Valid @RequestBody OdontologoRequest request) {
@@ -29,14 +28,14 @@ public class OdontologoController {
                 odontologoService.registrarOdontologo(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping
     public ResponseEntity<List<OdontologoResponse>> listarOdontologos() {
         return ResponseEntity.ok(
                 odontologoService.listarOdontologos()
         );
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/{id}")
     public ResponseEntity<OdontologoResponse> buscarOdontologoPorId(
             @PathVariable Integer id) {
@@ -44,7 +43,7 @@ public class OdontologoController {
                 odontologoService.buscarOdontologoPorId(id)
         );
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/dni/{dni}")
     public ResponseEntity<OdontologoResponse> buscarOdontologoPorDni(
             @PathVariable

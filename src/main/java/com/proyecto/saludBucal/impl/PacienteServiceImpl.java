@@ -38,8 +38,6 @@ public class PacienteServiceImpl implements PacienteService {
 
 
         Paciente paciente = pacienteMapper.toEntity(request);
-
-
         Paciente pacienteGuardado = pacienteRepository.save(paciente);
         return pacienteMapper.toResponse(pacienteGuardado);
         
@@ -61,8 +59,7 @@ public class PacienteServiceImpl implements PacienteService {
 
             Paciente paciente = pacienteRepository.findById(id)
                     .orElseThrow(() -> new PacienteNoEncontradoException(
-                        "No se encontró un paciente con el ID: " + id
-                    ));
+                        "No se encontró un paciente con el ID: " + id ));
 
             return pacienteMapper.toResponse(paciente);
         }
@@ -70,12 +67,23 @@ public class PacienteServiceImpl implements PacienteService {
 
         @Override
         public PacienteResponse buscarPacientePorDni(String dni) {
-
             Paciente paciente = pacienteRepository.findByDni(dni)
                     .orElseThrow(() -> new PacienteNoEncontradoException(
-                        "No se encontró un paciente con el DNI: " + dni
-                    ));
-
-            return pacienteMapper.toResponse(paciente);
+                        "No se encontró un paciente con el DNI: " + dni ));
+            return pacienteMapper.toResponse(paciente); }
+        
+        @Override
+        public PacienteResponse actualizarPaciente(
+                Integer id, PacienteRequest request) {
+            Paciente paciente = pacienteRepository.findById(id)
+                    .orElseThrow(() -> new PacienteNoEncontradoException(
+                            "No se encontró un paciente con el ID: " + id ));
+            if (pacienteRepository.existsByDniAndIdNot(
+                    request.getDni(), id)) {
+                throw new DniDuplicadoException(
+                        "Ya existe otro paciente registrado con ese DNI" ); }
+            pacienteMapper.actualizarDesdeRequest(request, paciente);
+            Paciente pacienteActualizado = pacienteRepository.save(paciente);
+            return pacienteMapper.toResponse(pacienteActualizado);
         }
 }
