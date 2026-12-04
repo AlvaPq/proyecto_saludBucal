@@ -17,6 +17,11 @@ import com.proyecto.saludBucal.dto.request.UsuarioRequest;
 import com.proyecto.saludBucal.dto.response.UsuarioResponse;
 import com.proyecto.saludBucal.entity.Rol;
 import com.proyecto.saludBucal.entity.Usuario;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.never;
+
+import com.proyecto.saludBucal.exception.ReglaUsuarioException;
+import com.proyecto.saludBucal.exception.UsuarioDuplicadoException;
 import com.proyecto.saludBucal.mapper.UsuarioMapper;
 import com.proyecto.saludBucal.repository.OdontologoRepository;
 import com.proyecto.saludBucal.repository.UsuarioRepository;
@@ -82,5 +87,36 @@ class UsuarioServiceImplTest {
         verify(usuarioRepository).save(usuario);
         verify(usuarioMapper).toEntity(
                 request, "HASH_ENCRIPTADO", null);
+    }
+    @Test
+    void registrarUsuario_DebeLanzarExcepcionSiUsernameExiste() {
+
+        UsuarioRequest request = new UsuarioRequest();
+        request.setUsername("recepcion02");
+        request.setPassword("Recepcion123");
+        request.setNombreCompleto("María López");
+        request.setRol(Rol.RECEPCIONISTA);
+        when(usuarioRepository.existsByUsername("recepcion02"))
+                .thenReturn(true);
+        assertThrows( UsuarioDuplicadoException.class,
+                () -> usuarioService.registrarUsuario(request)
+        );
+        verify(usuarioRepository).existsByUsername("recepcion02");
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+    @Test
+    void registrarUsuario_DebeRechazarRegistroDeAdministrador() {
+
+        UsuarioRequest request = new UsuarioRequest();
+        request.setUsername("adminNuevo");
+        request.setPassword("Admin12345");
+        request.setNombreCompleto("Administrador Nuevo");
+        request.setRol(Rol.ADMIN);
+        assertThrows(ReglaUsuarioException.class,
+                () -> usuarioService.registrarUsuario(request)
+        );
+
+        verify(usuarioRepository, never())
+                .save(any(Usuario.class));
     }
 }
