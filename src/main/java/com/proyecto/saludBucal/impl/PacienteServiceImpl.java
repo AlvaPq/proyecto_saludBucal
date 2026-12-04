@@ -62,4 +62,16 @@ public class PacienteServiceImpl implements PacienteService {
                 ));
         return pacienteMapper.toResponse(paciente);
     }
+
+    @Override
+    public PacienteResponse actualizarPaciente(Integer id, PacienteRequest request) {
+        Paciente paciente = pacienteRepository.findById(id)
+                .orElseThrow(() -> new PacienteNoEncontradoException(
+                        "No se encontró un paciente con el ID: " + id));
+        if (pacienteRepository.existsByDniAndIdNot(request.getDni(), id)) {
+            throw new DniDuplicadoException("Ya existe otro paciente registrado con ese DNI");
+        }
+        pacienteMapper.actualizarDesdeRequest(request, paciente);
+        return pacienteMapper.toResponse(pacienteRepository.save(paciente));
+    }
 }

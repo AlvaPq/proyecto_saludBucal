@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.proyecto.saludBucal.dto.request.AtencionRequest;
 import com.proyecto.saludBucal.dto.response.AtencionResponse;
 import com.proyecto.saludBucal.service.AtencionService;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -29,21 +29,21 @@ public class AtencionController {
 
     private final AtencionService atencionService;
 
-
+    @PreAuthorize("hasRole('ODONTOLOGO')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AtencionResponse registrar(
             @Valid @RequestBody AtencionRequest request) {
         return atencionService.registrarAtencion(request);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/historial/dni/{dni}")
     public List<AtencionResponse> consultarPorDni(
             @PathVariable
             @Pattern(regexp = "^[0-9]{8}$",
                      message = "El DNI debe tener 8 dígitos")  String dni) 
     {  return atencionService.consultarHistorialPorDni(dni); }
-    
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/historial/nombre")
     public List<AtencionResponse> consultarPorNombre(
             @RequestParam

@@ -22,7 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 @RestController 
 @RequestMapping("/api/citas")
 @RequiredArgsConstructor
@@ -31,34 +31,36 @@ public class CitaController {
 
     private final CitaService citaService;
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CitaResponse registrarCita(@Valid @RequestBody CitaRequest request) {
         return citaService.registrarCita(request);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping
     public List<CitaResponse> listarCitas() {
         return citaService.listarCitas();
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/{id}")
     public CitaResponse buscarCitaPorId(@PathVariable Integer id) {
         return citaService.buscarCitaPorId(id);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/paciente/{pacienteId}")
     public List<CitaResponse> listarCitasPorPaciente(
             @PathVariable Integer pacienteId) {
         return citaService.listarCitasPorPaciente(pacienteId);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/odontologo/{odontologoId}")
     public List<CitaResponse> listarCitasPorOdontologo(
             @PathVariable Integer odontologoId) {
         return citaService.listarCitasPorOdontologo(odontologoId);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA', 'ODONTOLOGO')")
     @GetMapping("/fecha/{fecha}")
     public List<CitaResponse> listarCitasPorFecha(
             @PathVariable
@@ -66,12 +68,12 @@ public class CitaController {
             LocalDate fecha) {
         return citaService.listarCitasPorFecha(fecha);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
     @PatchMapping("/{id}/cancelar")
     public CitaResponse cancelarCita(@PathVariable Integer id) {
         return citaService.cancelarCita(id);
     }
-
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
     @PatchMapping("/{id}/reprogramar")
     public CitaResponse reprogramarCita(
             @PathVariable Integer id,
