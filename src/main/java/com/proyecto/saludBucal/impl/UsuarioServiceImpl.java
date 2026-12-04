@@ -89,13 +89,13 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public void cambiarEstadoUsuario(Integer id) {
         Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new UsuarioNoEncontradoException(
                         "No se encontró el usuario con ID: " + id));
         if (usuario.getRol() == Rol.ADMIN && usuario.getActivo()) {
             long administradoresActivos =
                     usuarioRepository.countByRolAndActivoTrue(Rol.ADMIN);
             if (administradoresActivos <= 1) {
-                throw new RuntimeException(
+                throw new ReglaUsuarioException(
                         "No se puede desactivar al último administrador activo");
             }
         }
