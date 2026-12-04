@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import java.util.HashMap;
 
 import com.proyecto.saludBucal.dto.response.ErrorResponse;
 
@@ -195,5 +196,16 @@ public ResponseEntity<ErrorResponse> manejarReglaUsuario(
             .build();
     return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
 }
+@ExceptionHandler(CredencialesInvalidasException.class)
+public ResponseEntity<Map<String, Object>> manejarCredencialesInvalidas(
+        CredencialesInvalidasException ex) {
 
+    Map<String, Object> respuesta = new HashMap<>();
+
+    respuesta.put("status", 401);
+    respuesta.put("error", "No autorizado");
+    respuesta.put("mensaje", ex.getMessage());
+
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(respuesta);
+}
 }

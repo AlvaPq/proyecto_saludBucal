@@ -4,6 +4,7 @@ package com.proyecto.saludBucal.impl;
 import java.util.List;
 import com.proyecto.saludBucal.exception.UsuarioNoEncontradoException;
 import com.proyecto.saludBucal.exception.UsuarioDuplicadoException;
+import com.proyecto.saludBucal.exception.OdontologoNoEncontradoException;
 import com.proyecto.saludBucal.exception.ReglaUsuarioException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,21 +44,21 @@ public class UsuarioServiceImpl implements UsuarioService {
         Odontologo odontologo = null;
         if (request.getRol() == Rol.ODONTOLOGO) {
             if (request.getOdontologoId() == null) {
-                throw new RuntimeException(
+            	throw new ReglaUsuarioException(
                         "Debe seleccionar un odontólogo para esta cuenta");
             }
 
             odontologo = odontologoRepository.findById(request.getOdontologoId())
-                    .orElseThrow(() -> new RuntimeException(
+                    .orElseThrow(() -> new OdontologoNoEncontradoException(
                             "No se encontró el odontólogo indicado"));
             boolean yaTieneCuenta = usuarioRepository.existsByOdontologo_Id(
                     request.getOdontologoId());
             if (yaTieneCuenta) {
-                throw new RuntimeException(
+                throw new UsuarioDuplicadoException(
                         "Este odontólogo ya tiene una cuenta de acceso");}
 
         } else if (request.getOdontologoId() != null) {
-            throw new RuntimeException(
+            throw new ReglaUsuarioException(
                     "Solo los usuarios con rol ODONTOLOGO pueden asociarse a un odontólogo");
         }
         String passwordEncriptada = passwordEncoder.encode(request.getPassword());

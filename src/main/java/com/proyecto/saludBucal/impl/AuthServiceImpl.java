@@ -17,7 +17,7 @@ import com.proyecto.saludBucal.dto.response.LoginResponse;
 import com.proyecto.saludBucal.entity.Usuario;
 import com.proyecto.saludBucal.repository.UsuarioRepository;
 import com.proyecto.saludBucal.service.AuthService;
-
+import com.proyecto.saludBucal.exception.CredencialesInvalidasException;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -32,15 +32,15 @@ public class AuthServiceImpl implements AuthService {
     public LoginResponse login(LoginRequest request) {
 
         Usuario usuario = usuarioRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new CredencialesInvalidasException(
                         "Usuario o contraseña incorrectos"));
         if (!Boolean.TRUE.equals(usuario.getActivo())) {
-            throw new RuntimeException("El usuario se encuentra inactivo");
+            throw new CredencialesInvalidasException(
+                    "Usuario o contraseña incorrectos");
         }
         if (!passwordEncoder.matches(request.getPassword(), usuario.getPassword())) {
-            throw new RuntimeException("Usuario o contraseña incorrectos");
-        }
-
+            throw new CredencialesInvalidasException(
+                    "Usuario o contraseña incorrectos");  }
         Instant ahora = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("saludBucal")
@@ -55,9 +55,7 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         String token = jwtEncoder.encode(
                 JwtEncoderParameters.from(
-                        JwsHeader.with(MacAlgorithm.HS256).build(),
-                        claims
-                )
+                        JwsHeader.with(MacAlgorithm.HS256).build(),  claims )
         ).getTokenValue();
         return LoginResponse.builder()
                 .token(token)

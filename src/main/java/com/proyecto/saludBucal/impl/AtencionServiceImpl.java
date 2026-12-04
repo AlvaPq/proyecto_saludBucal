@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.proyecto.saludBucal.dto.request.AtencionRequest;
 import com.proyecto.saludBucal.dto.response.AtencionResponse;
 import com.proyecto.saludBucal.entity.Atencion;
