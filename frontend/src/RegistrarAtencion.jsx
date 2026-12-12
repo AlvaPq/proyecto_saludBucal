@@ -1,14 +1,34 @@
-
 import { useEffect, useState } from 'react'
 import { useApi } from './apiSesion.js'
 
-export default function RegistrarAtencion({ volver }) {
+function fechaHoyIso() {
+  const hoy = new Date()
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoy.getDate()).padStart(2, '0')
+  return `${hoy.getFullYear()}-${mes}-${dia}`
+}
+
+export default function RegistrarAtencion({ volver, citaPorAtender }) {
   const fetchApi = useApi()
   const [pacientes, setPacientes] = useState([])
+  const [pacienteId, setPacienteId] = useState(() => (
+    citaPorAtender ? String(citaPorAtender.pacienteId) : ''
+  ))
+  const [fecha, setFecha] = useState(() => fechaHoyIso())
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
+  const [citaCompletada, setCitaCompletada] = useState(false)
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
+  const fechaMaxima = fechaHoyIso()
+
+  useEffect(() => {
+    setPacienteId(citaPorAtender ? String(citaPorAtender.pacienteId) : '')
+    setFecha(fechaHoyIso())
+    setCitaCompletada(false)
+    setConfirmacion('')
+    setError('')
+  }, [citaPorAtender])
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -51,10 +71,14 @@ export default function RegistrarAtencion({ volver }) {
     const campos = new FormData(formulario)
 
     const atencion = {
-      pacienteId: Number(campos.get('pacienteId')),
-      fecha: campos.get('fecha'),
+      pacienteId: Number(pacienteId),
+      fecha,
       diagnostico: campos.get('diagnostico').trim(),
       tratamiento: campos.get('tratamiento').trim(),
+    }
+
+    if (citaPorAtender) {
+      atencion.citaId = citaPorAtender.id
     }
 
     setGuardando(true)
@@ -79,7 +103,14 @@ export default function RegistrarAtencion({ volver }) {
       }
 
       formulario.reset()
-      setConfirmacion('Atención registrada correctamente.')
+      if (citaPorAtender) {
+        setCitaCompletada(true)
+        setConfirmacion(`Atención registrada y cita #${citaPorAtender.id} marcada como ATENDIDA.`)
+      } else {
+        setPacienteId('')
+        setFecha(fechaHoyIso())
+        setConfirmacion('Atención registrada correctamente.')
+      }
     } catch {
       setError('No se pudo conectar con el servidor. Inténtalo de nuevo.')
     } finally {
@@ -87,16 +118,24 @@ export default function RegistrarAtencion({ volver }) {
     }
   }
 
+  const formularioBloqueado = cargando || guardando || pacientes.length === 0 || citaCompletada
+
   return (
     <main className="seccion-amplia">
       <div className="encabezado-seccion">
         <h1>Registrar atención clínica</h1>
         {volver && (
           <button type="button" className="btn-secundario" onClick={volver} disabled={guardando}>
-            ← Ver Historial
+            {citaPorAtender ? '← Volver a Citas' : '← Ver Historial'}
           </button>
         )}
       </div>
+
+      {citaPorAtender && (
+        <p className="confirmacion" role="status">
+          Atendiendo cita <strong>#{citaPorAtender.id}</strong> — Paciente: <strong>{citaPorAtender.pacienteNombre}</strong> ({citaPorAtender.fecha} {citaPorAtender.hora?.slice(0, 5)})
+        </p>
+      )}
 
       {cargando && (
         <p role="status">Cargando pacientes…</p>
@@ -115,8 +154,9 @@ export default function RegistrarAtencion({ volver }) {
           <select
             id="atencion-paciente"
             name="pacienteId"
-            defaultValue=""
-            disabled={cargando || guardando || pacientes.length === 0}
+            value={pacienteId}
+            onChange={(evento) => setPacienteId(evento.target.value)}
+            disabled={formularioBloqueado || Boolean(citaPorAtender)}
             required>
             <option value="" disabled>
               Selecciona un paciente
@@ -135,7 +175,10 @@ export default function RegistrarAtencion({ volver }) {
           <input
             name="fecha"
             type="date"
-            disabled={guardando}
+            max={fechaMaxima}
+            value={fecha}
+            onChange={(evento) => setFecha(evento.target.value)}
+            disabled={guardando || citaCompletada}
             required
           />
         </label>
@@ -147,7 +190,7 @@ export default function RegistrarAtencion({ volver }) {
             maxLength={2000}
             rows={4}
             placeholder="Describe el diagnóstico del paciente"
-            disabled={guardando}
+            disabled={guardando || citaCompletada}
             required
           />
         </label>
@@ -159,15 +202,15 @@ export default function RegistrarAtencion({ volver }) {
             maxLength={2000}
             rows={4}
             placeholder="Describe el tratamiento realizado"
-            disabled={guardando}
+            disabled={guardando || citaCompletada}
             required
           />
         </label>
 
         <button
           type="submit"
-          disabled={cargando || guardando || pacientes.length === 0}>
-          {guardando ? 'Guardando…' : 'Registrar atención'}
+          disabled={formularioBloqueado}>
+          {guardando ? 'Guardando…' : (citaPorAtender ? 'Guardar atención y finalizar cita' : 'Registrar atención')}
         </button>
       </form>
 

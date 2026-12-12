@@ -7,10 +7,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.proyecto.saludBucal.dto.request.AtencionRequest;
 import com.proyecto.saludBucal.dto.response.AtencionResponse;
 import com.proyecto.saludBucal.entity.Atencion;
+import com.proyecto.saludBucal.entity.Cita;
+import com.proyecto.saludBucal.entity.EstadoCita;
 import com.proyecto.saludBucal.entity.Paciente;
+import com.proyecto.saludBucal.exception.CitaNoEncontradaException;
+import com.proyecto.saludBucal.exception.EstadoCitaInvalidoException;
 import com.proyecto.saludBucal.exception.PacienteNoEncontradoException;
 import com.proyecto.saludBucal.mapper.AtencionMapper;
 import com.proyecto.saludBucal.repository.AtencionRepository;
+import com.proyecto.saludBucal.repository.CitaRepository;
 import com.proyecto.saludBucal.repository.PacienteRepository;
 import com.proyecto.saludBucal.service.AtencionService;
 
@@ -23,6 +28,7 @@ public class AtencionServiceImpl implements AtencionService {
 
     private final AtencionRepository atencionRepository;
     private final PacienteRepository pacienteRepository;
+    private final CitaRepository citaRepository;
     private final AtencionMapper atencionMapper;
 
     @Override
@@ -30,6 +36,23 @@ public class AtencionServiceImpl implements AtencionService {
         Paciente paciente = pacienteRepository.findById(request.getPacienteId())
                 .orElseThrow(() -> new PacienteNoEncontradoException(
                         "No se encontró el paciente con ID: " + request.getPacienteId()));
+
+        if (request.getCitaId() != null) {
+            Cita cita = citaRepository.findById(request.getCitaId())
+                    .orElseThrow(() -> new CitaNoEncontradaException(
+                            "No se encontró la cita con ID: " + request.getCitaId()));
+            if (cita.getEstado() != EstadoCita.PROGRAMADA) {
+                throw new EstadoCitaInvalidoException(
+                        "Solo se pueden atender citas en estado PROGRAMADA");
+            }
+            if (!cita.getPaciente().getId().equals(paciente.getId())) {
+                throw new EstadoCitaInvalidoException(
+                        "La cita seleccionada no pertenece al paciente indicado");
+            }
+            cita.setEstado(EstadoCita.ATENDIDA);
+            citaRepository.save(cita);
+        }
+
         Atencion atencion = atencionMapper.toEntity(request);
         atencion.setPaciente(paciente);
         Atencion atencionGuardada = atencionRepository.save(atencion);

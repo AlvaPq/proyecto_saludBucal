@@ -23,6 +23,10 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
   const [busqueda, setBusqueda] = useState('')
+  const [enEdicion, setEnEdicion] = useState(null)
+  const [dni, setDni] = useState('')
+  const [nombres, setNombres] = useState('')
+  const [apellidos, setApellidos] = useState('')
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -43,35 +47,59 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
     return () => controlador.abort()
   }, [fetchApi])
 
-  async function registrar(evento) {
+  function iniciarEdicion(odontologo) {
+    setConfirmacion('')
+    setError('')
+    setEnEdicion(odontologo)
+    setDni(odontologo.dni)
+    setNombres(odontologo.nombres)
+    setApellidos(odontologo.apellidos)
+  }
+
+  function cancelarEdicion() {
+    setEnEdicion(null)
+    setDni('')
+    setNombres('')
+    setApellidos('')
+  }
+
+  async function guardarOdontologo(evento) {
     evento.preventDefault()
-    const formulario = evento.currentTarget
-    const campos = new FormData(formulario)
-    const nuevo = {
-      dni: campos.get('dni').trim(),
-      nombres: campos.get('nombres').trim(),
-      apellidos: campos.get('apellidos').trim(),
+    const payload = {
+      dni: dni.trim(),
+      nombres: nombres.trim(),
+      apellidos: apellidos.trim(),
     }
 
     setConfirmacion('')
     setError('')
     setGuardando(true)
 
+    const esEdicion = Boolean(enEdicion)
+    const ruta = esEdicion ? `/api/odontologos/${enEdicion.id}` : '/api/odontologos'
+    const metodo = esEdicion ? 'PUT' : 'POST'
+
     try {
-      const respuesta = await fetchApi('/api/odontologos', {
-        method: 'POST',
+      const respuesta = await fetchApi(ruta, {
+        method: metodo,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nuevo),
+        body: JSON.stringify(payload),
       })
 
-      if (respuesta.status === 201) {
-        formulario.reset()
-        setConfirmacion(`Odontólogo(a) ${nuevo.nombres} ${nuevo.apellidos} registrado(a) correctamente.`)
-        try {
-          const lista = await obtenerOdontologos(fetchApi)
-          setOdontologos(lista)
-        } catch {
-          setError('El registro se guardó, pero no se pudo actualizar la lista.')
+      if (respuesta.ok) {
+        const guardado = await respuesta.json()
+        if (esEdicion) {
+          setOdontologos((actuales) =>
+            actuales.map((o) => (o.id === guardado.id ? guardado : o))
+          )
+          cancelarEdicion()
+          setConfirmacion(`Odontólogo(a) ${guardado.nombres} ${guardado.apellidos} actualizado(a) correctamente.`)
+        } else {
+          setDni('')
+          setNombres('')
+          setApellidos('')
+          setOdontologos((actuales) => [...actuales, guardado])
+          setConfirmacion(`Odontólogo(a) ${guardado.nombres} ${guardado.apellidos} registrado(a) correctamente.`)
         }
         return
       }
@@ -83,7 +111,7 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
         const detalles = Object.values(datos?.detalles ?? {}).join(' ')
         setError(detalles || datos?.mensaje || 'Datos no válidos.')
       } else {
-        setError('No se pudo registrar el odontólogo.')
+        setError(esEdicion ? 'No se pudo actualizar el odontólogo.' : 'No se pudo registrar el odontólogo.')
       }
     } catch {
       setError('Error de conexión con el servidor.')
@@ -113,8 +141,8 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
       <div className={puedeRegistrar ? 'grid-dos-columnas' : undefined}>
         {puedeRegistrar && (
           <section className="tarjeta-formulario">
-            <h2>Registrar Odontólogo</h2>
-            <form onSubmit={registrar}>
+            <h2>{enEdicion ? 'Editar Odontólogo' : 'Registrar Odontólogo'}</h2>
+            <form onSubmit={guardarOdontologo}>
               <label>
                 DNI
                 <input
@@ -123,23 +151,49 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
                   pattern="[0-9]{8}"
                   maxLength={8}
                   placeholder="8 dígitos"
+                  value={dni}
+                  onChange={(e) => setDni(e.target.value)}
+                  disabled={guardando}
                   required
                 />
               </label>
 
               <label>
                 Nombres
-                <input name="nombres" maxLength={100} placeholder="Ej. Carlos Alberto" required />
+                <input
+                  name="nombres"
+                  maxLength={100}
+                  placeholder="Ej. Carlos Alberto"
+                  value={nombres}
+                  onChange={(e) => setNombres(e.target.value)}
+                  disabled={guardando}
+                  required
+                />
               </label>
 
               <label>
                 Apellidos
-                <input name="apellidos" maxLength={100} placeholder="Ej. Mendoza Vargas" required />
+                <input
+                  name="apellidos"
+                  maxLength={100}
+                  placeholder="Ej. Mendoza Vargas"
+                  value={apellidos}
+                  onChange={(e) => setApellidos(e.target.value)}
+                  disabled={guardando}
+                  required
+                />
               </label>
 
-              <button type="submit" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar Odontólogo'}
-              </button>
+              <div className="acciones-encabezado">
+                <button type="submit" disabled={guardando}>
+                  {guardando ? 'Guardando…' : (enEdicion ? 'Guardar Cambios' : 'Guardar Odontólogo')}
+                </button>
+                {enEdicion && (
+                  <button type="button" className="btn-secundario" onClick={cancelarEdicion} disabled={guardando}>
+                    Cancelar
+                  </button>
+                )}
+              </div>
 
               {confirmacion && <p className="confirmacion" role="status">{confirmacion}</p>}
             </form>
@@ -168,6 +222,7 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
                   <tr>
                     <th>DNI</th>
                     <th>Nombres y Apellidos</th>
+                    {puedeRegistrar && <th>Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -175,6 +230,18 @@ export default function RegistrarOdontologo({ volver, puedeRegistrar }) {
                     <tr key={o.id}>
                       <td><strong>{o.dni}</strong></td>
                       <td>{o.nombres} {o.apellidos}</td>
+                      {puedeRegistrar && (
+                        <td>
+                          <button
+                            type="button"
+                            className="btn-secundario btn-sm"
+                            disabled={guardando}
+                            onClick={() => iniciarEdicion(o)}
+                          >
+                            Editar
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

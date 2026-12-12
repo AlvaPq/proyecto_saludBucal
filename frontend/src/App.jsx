@@ -46,9 +46,15 @@ const nombresRoles = {
 
 function PanelSalud({ sesion, cerrarSesion }) {
   const [pantalla, setPantalla] = useState('citas')
+  const [citaPorAtender, setCitaPorAtender] = useState(null)
   const esAdministrador = sesion.rol === 'ADMIN'
   const puedeGestionar = esAdministrador || sesion.rol === 'RECEPCIONISTA'
   const puedeRegistrarAtenciones = sesion.rol === 'ODONTOLOGO'
+
+  function cambiarPantalla(nuevaPantalla) {
+    if (nuevaPantalla !== 'atencion') setCitaPorAtender(null)
+    setPantalla(nuevaPantalla)
+  }
 
   return (
     <div className="app-layout">
@@ -65,28 +71,28 @@ function PanelSalud({ sesion, cerrarSesion }) {
             <button
               type="button"
               className={`nav-btn ${pantalla === 'citas' || pantalla === 'programar-cita' ? 'activo' : ''}`}
-              onClick={() => setPantalla('citas')}
+              onClick={() => cambiarPantalla('citas')}
             >
               📅 Citas
             </button>
             <button
               type="button"
               className={`nav-btn ${pantalla === 'registro-paciente' || pantalla === 'consulta-pacientes' ? 'activo' : ''}`}
-              onClick={() => setPantalla('consulta-pacientes')}
+              onClick={() => cambiarPantalla('consulta-pacientes')}
             >
               👤 Pacientes
             </button>
             <button
               type="button"
               className={`nav-btn ${pantalla === 'odontologos' ? 'activo' : ''}`}
-              onClick={() => setPantalla('odontologos')}
+              onClick={() => cambiarPantalla('odontologos')}
             >
               👨‍⚕️ Odontólogos
             </button>
             <button
               type="button"
               className={`nav-btn ${pantalla === 'atencion' || pantalla === 'historial' ? 'activo' : ''}`}
-              onClick={() => setPantalla('historial')}
+              onClick={() => cambiarPantalla('historial')}
             >
               📋 Atenciones
             </button>
@@ -95,7 +101,7 @@ function PanelSalud({ sesion, cerrarSesion }) {
                 type="button"
                 className={`nav-btn ${pantalla === 'usuarios' ? 'activo' : ''}`}
                 aria-current={pantalla === 'usuarios' ? 'page' : undefined}
-                onClick={() => setPantalla('usuarios')}
+                onClick={() => cambiarPantalla('usuarios')}
               >
                 Usuarios
               </button>
@@ -172,7 +178,10 @@ function PanelSalud({ sesion, cerrarSesion }) {
                   type="button"
                   className={`btn-sm ${pantalla === 'atencion' ? 'btn-secundario' : ''}`}
                   style={pantalla === 'atencion' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
-                  onClick={() => setPantalla('atencion')}
+                  onClick={() => {
+                    setCitaPorAtender(null)
+                    setPantalla('atencion')
+                  }}
                 >
                   + Registrar Nueva Atención
                 </button>
@@ -203,6 +212,11 @@ function PanelSalud({ sesion, cerrarSesion }) {
         {pantalla === 'citas' && (
           <ConsultarCitas
             puedeGestionar={puedeGestionar}
+            puedeAtender={puedeRegistrarAtenciones}
+            alAtender={(cita) => {
+              setCitaPorAtender(cita)
+              setPantalla('atencion')
+            }}
             irAProgramar={puedeGestionar ? () => setPantalla('programar-cita') : undefined}
           />
         )}
@@ -212,7 +226,17 @@ function PanelSalud({ sesion, cerrarSesion }) {
         )}
 
         {pantalla === 'atencion' && puedeRegistrarAtenciones && (
-          <RegistrarAtencion volver={() => setPantalla('historial')} />
+          <RegistrarAtencion
+            citaPorAtender={citaPorAtender}
+            volver={() => {
+              if (citaPorAtender) {
+                setCitaPorAtender(null)
+                setPantalla('citas')
+              } else {
+                setPantalla('historial')
+              }
+            }}
+          />
         )}
 
         {pantalla === 'historial' && (

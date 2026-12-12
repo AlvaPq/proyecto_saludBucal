@@ -11,5 +11,6 @@ import com.proyecto.saludBucal.entity.Odontologo;
 public interface OdontologoRepository extends JpaRepository<Odontologo, Integer> {
 
     boolean existsByDni(String dni);
+    boolean existsByDniAndIdNot(String dni, Integer id);
     Optional<Odontologo> findByDni(String dni);
 }

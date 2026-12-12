@@ -12,7 +12,7 @@ function opcionesDe(citas, claveId, claveNombre) {
   return Array.from(opciones).sort((a, b) => a[1].localeCompare(b[1], 'es') || a[0] - b[0])
 }
 
-export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar }) {
+export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar, puedeAtender, alAtender }) {
   const fetchApi = useApi()
   const [citas, setCitas] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -168,7 +168,7 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                 <th>Paciente</th>
                 <th>Odontólogo</th>
                 <th>Estado</th>
-                {puedeGestionar && <th>Acciones</th>}
+                {(puedeGestionar || puedeAtender) && <th>Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -184,30 +184,43 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                       {c.estado}
                     </span>
                   </td>
-                  {puedeGestionar && (
+                  {(puedeGestionar || puedeAtender) && (
                     <td>
                       {c.estado === 'PROGRAMADA' ? (
                         <div className="acciones-cita">
-                          <button
-                            type="button"
-                            className="btn-secundario btn-sm"
-                            disabled={procesandoId !== null || Boolean(citaEnEdicion)}
-                            onClick={() => {
-                              setError('')
-                              setMensajeAccion('')
-                              setCitaEnEdicion(c)
-                            }}
-                          >
-                            Reprogramar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-peligro btn-sm"
-                            disabled={procesandoId !== null || Boolean(citaEnEdicion)}
-                            onClick={() => cancelarCita(c.id)}
-                          >
-                            {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
-                          </button>
+                          {puedeAtender && alAtender && (
+                            <button
+                              type="button"
+                              className="btn-sm"
+                              onClick={() => alAtender(c)}
+                            >
+                              Atender
+                            </button>
+                          )}
+                          {puedeGestionar && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-secundario btn-sm"
+                                disabled={procesandoId !== null || Boolean(citaEnEdicion)}
+                                onClick={() => {
+                                  setError('')
+                                  setMensajeAccion('')
+                                  setCitaEnEdicion(c)
+                                }}
+                              >
+                                Reprogramar
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-peligro btn-sm"
+                                disabled={procesandoId !== null || Boolean(citaEnEdicion)}
+                                onClick={() => cancelarCita(c.id)}
+                              >
+                                {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
+                              </button>
+                            </>
+                          )}
                         </div>
                       ) : (
                         <span className="texto-muted">—</span>

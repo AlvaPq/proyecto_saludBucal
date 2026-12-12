@@ -114,6 +114,17 @@ public class CitaServiceImpl implements CitaService {
                     "Solo se pueden cancelar citas programadas"  ); }
         cita.setEstado(EstadoCita.CANCELADA);
         return citaMapper.toResponse(citaRepository.save(cita));}
+
+    @Override
+    public CitaResponse atenderCita(Integer id) {
+        Cita cita = obtenerCita(id);
+        if (cita.getEstado() != EstadoCita.PROGRAMADA) {
+            throw new EstadoCitaInvalidoException(
+                    "Solo se pueden atender citas programadas");
+        }
+        cita.setEstado(EstadoCita.ATENDIDA);
+        return citaMapper.toResponse(citaRepository.save(cita));
+    }
     @Override
     public CitaResponse reprogramarCita(
             Integer id,
