@@ -17,4 +17,5 @@ public class AtencionResponse {
     private Integer pacienteId;
     private String pacienteDni;
     private String pacienteNombre;
+    private Integer odontologoId;
 }

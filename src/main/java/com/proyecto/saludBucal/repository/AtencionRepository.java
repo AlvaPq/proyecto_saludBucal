@@ -11,5 +11,8 @@ import com.proyecto.saludBucal.entity.Atencion;
 public interface AtencionRepository extends JpaRepository<Atencion, Integer> {
 
     List<Atencion> findByPaciente_IdOrderByFechaDescIdDesc(Integer pacienteId);
-
+    List<Atencion> findByPaciente_IdAndCita_Odontologo_IdOrderByFechaDescIdDesc(
+            Integer pacienteId,
+            Integer odontologoId
+    );
 }
