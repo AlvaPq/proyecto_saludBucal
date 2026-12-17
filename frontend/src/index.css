@@ -669,3 +669,71 @@ tr:hover td {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 1rem;
 }
+
+.odontograma-contenedor {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: #f8fbfa;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.75rem;
+  overflow-x: auto;
+}
+
+.odontograma-contenedor h2 {
+  text-align: center;
+}
+
+.odontograma-fila {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.8rem 0;
+  min-width: 650px;
+}
+
+.pieza-dental {
+  min-width: 3.2rem;
+  min-height: 3.5rem;
+  padding: 0.5rem;
+  background: white;
+  color: var(--color-primario);
+  border: 2px solid var(--color-borde);
+  border-radius: 0.65rem;
+  font-weight: 700;
+}
+
+.pieza-dental:hover:not(:disabled) {
+  background: #e1f0eb;
+  border-color: var(--color-primario);
+  color: var(--color-primario-hover);
+}
+
+.odontograma-temporal {
+  gap: 0.5rem;
+}
+
+.odontograma-temporal .pieza-dental {
+  min-width: 3rem;
+  min-height: 3rem;
+  border-radius: 50%;
+}
+.pieza-dental.pieza-seleccionada {
+  background: var(--color-primario);
+  color: white;
+  border-color: var(--color-primario-hover);
+  box-shadow: 0 0 0 3px rgba(14, 98, 88, 0.2);
+}
+.pieza-dental {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+.pieza-estado {
+  font-size: 0.55rem;
+  line-height: 1;
+  font-weight: 600;
+  text-transform: uppercase;
+}

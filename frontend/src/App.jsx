@@ -9,6 +9,7 @@ import ConsultarCitas from './ConsultarCitas.jsx'
 import RegistrarAtencion from './RegistrarAtencion.jsx'
 import HistorialAtenciones from './HistorialAtenciones.jsx'
 import GestionUsuarios from './GestionUsuarios.jsx'
+import Odontograma from './Odontograma.jsx'
 
 export default function App() {
   const [acceso, setAcceso] = useState({ sesion: null, aviso: '' })
@@ -100,6 +101,14 @@ function PanelSalud({ sesion, cerrarSesion }) {
                 Usuarios
               </button>
             )}
+            {puedeRegistrarAtenciones && (
+              <button
+                type="button"
+                className={`nav-btn ${pantalla === 'odontograma' ? 'activo' : ''}`}
+                onClick={() => setPantalla('odontograma')}>
+                🦷 Odontograma
+              </button>
+)}
           </nav>
           <div className="sesion-acciones">
             <span>{sesion.nombreCompleto || sesion.username} · {nombresRoles[sesion.rol] || sesion.rol}</span>
@@ -199,6 +208,9 @@ function PanelSalud({ sesion, cerrarSesion }) {
         )}
 
         {pantalla === 'usuarios' && esAdministrador && <GestionUsuarios />}
+        {pantalla === 'odontograma' && puedeRegistrarAtenciones && (
+         <Odontograma />
+         )}
 
         {pantalla === 'citas' && (
           <ConsultarCitas

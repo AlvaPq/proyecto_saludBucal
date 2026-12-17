@@ -8,6 +8,8 @@ export default function HistorialAtenciones({ volver }) {
   const [busqueda, setBusqueda] = useState('')
   const [atenciones, setAtenciones] = useState([])
   const [pacienteEncontrado, setPacienteEncontrado] = useState(false)
+  const [pacienteId, setPacienteId] = useState(null)
+  const [descargando, setDescargando] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const [error, setError] = useState('')
 
@@ -46,15 +48,53 @@ export default function HistorialAtenciones({ volver }) {
         )
         return
       }
+setAtenciones(datos)
+setPacienteEncontrado(true)
 
-      setAtenciones(datos)
-      setPacienteEncontrado(true)
+if (datos.length > 0) {
+  setPacienteId(datos[0].pacienteId)
+} else {
+  setPacienteId(null)
+}
     } catch {
       setError('No se pudo conectar con el servidor. Inténtalo de nuevo.')
     } finally {
       setBuscando(false)
     }
   }
+
+  async function descargarHistorial() {
+  if (!pacienteId) return
+
+  setDescargando(true)
+  setError('')
+
+  try {
+    const respuesta = await fetchApi(`/api/historiales/${pacienteId}/pdf`)
+
+    if (!respuesta.ok) {
+      const datos = await respuesta.json().catch(() => null)
+      setError(datos?.mensaje || 'No se pudo descargar el historial clínico.')
+      return
+    }
+
+    const archivo = await respuesta.blob()
+    const url = window.URL.createObjectURL(archivo)
+
+    const enlace = document.createElement('a')
+    enlace.href = url
+    enlace.download = `historial_paciente_${pacienteId}.pdf`
+    document.body.appendChild(enlace)
+    enlace.click()
+    enlace.remove()
+
+    window.URL.revokeObjectURL(url)
+  } catch {
+    setError('No se pudo conectar con el servidor.')
+  } finally {
+    setDescargando(false)
+  }
+}
 
   return (
     <main className="seccion-amplia">
@@ -120,6 +160,12 @@ export default function HistorialAtenciones({ volver }) {
       {pacienteEncontrado && (
         <section>
           <h2>Atenciones encontradas</h2>
+          {pacienteId && (<button type="button"
+           onClick={descargarHistorial}
+           disabled={descargando}>
+    {descargando ? 'Descargando PDF…' : 'Descargar historial PDF'}
+  </button>
+)}
 
           {atenciones.length === 0 ? (
             <p role="status">
