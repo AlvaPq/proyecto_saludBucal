@@ -25,9 +25,9 @@ public interface CitaRepository extends JpaRepository<Cita, Integer> {
     );
 
     boolean existsByPaciente_IdAndFechaAndHoraAndEstadoNot(
-            Integer pacienteId,
-            LocalDate fecha,
-            LocalTime hora,
-            EstadoCita estado
-    );
+            Integer pacienteId, LocalDate fecha,LocalTime hora, EstadoCita estado );
+    List<Cita> findByEstadoAndFecha(
+            EstadoCita estado,LocalDate fecha );
+    List<Cita> findByEstadoAndFechaGreaterThanEqualOrderByFechaAscHoraAsc(
+            EstadoCita estado, LocalDate fecha);
 }

@@ -25,4 +25,6 @@ public class UsuarioRequest {
     private Rol rol;
 
     private Integer odontologoId;
+    private Integer pacienteId;
+    
 }

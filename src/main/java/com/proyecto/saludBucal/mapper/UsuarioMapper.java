@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import com.proyecto.saludBucal.dto.request.UsuarioRequest;
 import com.proyecto.saludBucal.dto.response.UsuarioResponse;
 import com.proyecto.saludBucal.entity.Odontologo;
+import com.proyecto.saludBucal.entity.Paciente;
 import com.proyecto.saludBucal.entity.Usuario;
 
 @Component
@@ -14,7 +15,8 @@ public class UsuarioMapper {
     public Usuario toEntity(
             UsuarioRequest request,
             String passwordEncriptada,
-            Odontologo odontologo) {
+            Odontologo odontologo,
+            Paciente paciente) {
 
         return Usuario.builder()
                 .username(request.getUsername())
@@ -23,6 +25,7 @@ public class UsuarioMapper {
                 .rol(request.getRol())
                 .activo(true)
                 .odontologo(odontologo)
+                .paciente(paciente)
                 .build();
     }
 
@@ -37,6 +40,11 @@ public class UsuarioMapper {
                 .odontologoId(
                     usuario.getOdontologo() != null
                         ? usuario.getOdontologo().getId()
+                        : null
+                )
+                .pacienteId(
+                    usuario.getPaciente() != null
+                        ? usuario.getPaciente().getId()
                         : null
                 )
                 .build();

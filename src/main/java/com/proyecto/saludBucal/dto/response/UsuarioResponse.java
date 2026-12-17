@@ -14,4 +14,5 @@ public class UsuarioResponse {
     private Rol rol;
     private Boolean activo;
     private Integer odontologoId;
+    private Integer pacienteId;
 }

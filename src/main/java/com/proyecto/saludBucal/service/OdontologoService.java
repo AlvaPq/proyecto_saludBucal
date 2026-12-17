@@ -11,4 +11,5 @@ public interface OdontologoService {
     List<OdontologoResponse> listarOdontologos();
     OdontologoResponse buscarOdontologoPorId(Integer id);
     OdontologoResponse buscarOdontologoPorDni(String dni);
+    OdontologoResponse actualizarOdontologo(Integer id, OdontologoRequest request);
 }

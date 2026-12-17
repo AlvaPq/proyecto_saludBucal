@@ -41,4 +41,10 @@ public class Usuario {
     @OneToOne
     @JoinColumn(name = "odontologo_id", unique = true)
     private Odontologo odontologo;
+    @OneToOne
+    @JoinColumn(name = "paciente_id", unique = true)
+    private Paciente paciente;
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean recibirRecordatorios = true;
 }

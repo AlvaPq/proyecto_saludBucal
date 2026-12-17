@@ -69,6 +69,12 @@ public class CitaController {
     public CitaResponse cancelarCita(@PathVariable Integer id) {
         return citaService.cancelarCita(id);
     }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'ODONTOLOGO')")
+    @PatchMapping("/{id}/atender")
+    public CitaResponse atenderCita(@PathVariable Integer id) {
+        return citaService.atenderCita(id);
+    }
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPCIONISTA')")
     @PatchMapping("/{id}/reprogramar")
     public CitaResponse reprogramarCita(
