@@ -7,17 +7,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Optional;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import com.proyecto.saludBucal.entity.Rol;
+import com.proyecto.saludBucal.entity.Usuario;
+import com.proyecto.saludBucal.repository.UsuarioRepository;
 import com.proyecto.saludBucal.dto.request.AtencionRequest;
 import com.proyecto.saludBucal.dto.response.AtencionResponse;
 import com.proyecto.saludBucal.entity.Atencion;
@@ -34,7 +37,8 @@ import com.proyecto.saludBucal.repository.PacienteRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AtencionServiceImplTest {
-
+	@Mock
+	private UsuarioRepository usuarioRepository;
     @Mock
     private AtencionRepository atencionRepository;
     @Mock
@@ -140,6 +144,7 @@ class AtencionServiceImplTest {
                 .id(10)
                 .estado(EstadoCita.CANCELADA)
                 .paciente(paciente)
+                .odontologo(Odontologo.builder().id(1).build())
                 .build();
 
         AtencionRequest request = AtencionRequest.builder()
@@ -168,6 +173,7 @@ class AtencionServiceImplTest {
                 .id(10)
                 .estado(EstadoCita.PROGRAMADA)
                 .paciente(otroPaciente)
+                .odontologo(Odontologo.builder().id(1).build())
                 .build();
 
         AtencionRequest request = AtencionRequest.builder()
@@ -185,5 +191,26 @@ class AtencionServiceImplTest {
                 () -> atencionService.registrarAtencion(request));
 
         verify(atencionRepository, never()).save(any());
+   
     }
-}
+
+    @org.junit.jupiter.api.BeforeEach
+    void configurarUsuarioAutenticado() {
+        Odontologo odontologo = Odontologo.builder()
+                .id(1)
+                .build();
+        Usuario usuario = Usuario.builder()
+                .username("odontologo")
+                .rol(Rol.ODONTOLOGO)
+                .odontologo(odontologo)
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("odontologo", null));
+        when(usuarioRepository.findByUsername("odontologo"))
+                .thenReturn(Optional.of(usuario));
+    }
+
+    @AfterEach
+    void limpiarSeguridad() {
+        SecurityContextHolder.clearContext();
+    }}
