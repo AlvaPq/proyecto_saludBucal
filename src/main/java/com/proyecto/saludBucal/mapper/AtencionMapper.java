@@ -26,6 +26,11 @@ public class AtencionMapper {
                 .pacienteDni(atencion.getPaciente().getDni())
                 .pacienteNombre(
                         atencion.getPaciente().getNombre() + " "
-                        + atencion.getPaciente().getApellidos()) .build();
+                        + atencion.getPaciente().getApellidos())
+                .odontologoId(
+                        atencion.getOdontologo() != null
+                        ? atencion.getOdontologo().getId()
+                        : null)
+                .build();
     }
 }

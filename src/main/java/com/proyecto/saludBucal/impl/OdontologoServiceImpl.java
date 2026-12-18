@@ -64,4 +64,19 @@ public class OdontologoServiceImpl implements OdontologoService {
                 ));
         return odontologoMapper.toResponse(odontologo);
     }
+
+    @Override
+    public OdontologoResponse actualizarOdontologo(Integer id, OdontologoRequest request) {
+        Odontologo odontologo = odontologoRepository.findById(id)
+                .orElseThrow(() -> new OdontologoNoEncontradoException(
+                    "No se encontró un odontólogo con el ID: " + id
+                ));
+        if (odontologoRepository.existsByDniAndIdNot(request.getDni(), id)) {
+            throw new OdontologoDniDuplicadoException(
+                "Ya existe otro odontólogo registrado con ese DNI"
+            );
+        }
+        odontologoMapper.actualizarDesdeRequest(request, odontologo);
+        return odontologoMapper.toResponse(odontologoRepository.save(odontologo));
+    }
 }

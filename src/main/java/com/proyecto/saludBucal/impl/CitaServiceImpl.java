@@ -8,6 +8,7 @@ import com.proyecto.saludBucal.dto.request.CitaRequest;
 import com.proyecto.saludBucal.dto.response.CitaResponse;
 import com.proyecto.saludBucal.entity.Cita;
 import com.proyecto.saludBucal.entity.EstadoCita;
+import com.proyecto.saludBucal.entity.Notificacion;
 import com.proyecto.saludBucal.entity.Odontologo;
 import com.proyecto.saludBucal.entity.Paciente;
 import com.proyecto.saludBucal.exception.CitaNoEncontradaException;
@@ -18,6 +19,7 @@ import com.proyecto.saludBucal.exception.OdontologoNoEncontradoException;
 import com.proyecto.saludBucal.exception.PacienteNoEncontradoException;
 import com.proyecto.saludBucal.mapper.CitaMapper;
 import com.proyecto.saludBucal.repository.CitaRepository;
+import com.proyecto.saludBucal.repository.NotificacionRepository;
 import com.proyecto.saludBucal.repository.OdontologoRepository;
 import com.proyecto.saludBucal.repository.PacienteRepository;
 import com.proyecto.saludBucal.service.CitaService;
@@ -34,7 +36,7 @@ public class CitaServiceImpl implements CitaService {
     private final PacienteRepository pacienteRepository;
     private final OdontologoRepository odontologoRepository;
     private final CitaMapper citaMapper;
-
+    private final NotificacionRepository notificacionRepository;
     @Override
     public CitaResponse registrarCita(CitaRequest request) {
         Paciente paciente = pacienteRepository.findById(request.getPacienteId())
@@ -107,13 +109,41 @@ public class CitaServiceImpl implements CitaService {
     }
 
     @Override
+    @Transactional
     public CitaResponse cancelarCita(Integer id) {
         Cita cita = obtenerCita(id);
         if (cita.getEstado() != EstadoCita.PROGRAMADA) {
             throw new EstadoCitaInvalidoException(
-                    "Solo se pueden cancelar citas programadas"  ); }
+                    "Solo se pueden cancelar citas programadas"
+            );
+        }
         cita.setEstado(EstadoCita.CANCELADA);
-        return citaMapper.toResponse(citaRepository.save(cita));}
+        Cita citaCancelada = citaRepository.save(cita);
+        List<Notificacion> notificaciones =
+                notificacionRepository.findByCita_Id(id);
+        for (Notificacion notificacion : notificaciones) {
+            notificacion.setMensaje(
+                    "Aviso: tu cita odontológica del "
+                    + cita.getFecha()
+                    + " a las "
+                    + cita.getHora()
+                    + " ha sido cancelada."
+            );
+            notificacionRepository.save(notificacion);
+        }
+        return citaMapper.toResponse(citaCancelada);
+    }
+
+    @Override
+    public CitaResponse atenderCita(Integer id) {
+        Cita cita = obtenerCita(id);
+        if (cita.getEstado() != EstadoCita.PROGRAMADA) {
+            throw new EstadoCitaInvalidoException(
+                    "Solo se pueden atender citas programadas");
+        }
+        cita.setEstado(EstadoCita.ATENDIDA);
+        return citaMapper.toResponse(citaRepository.save(cita));
+    }
     @Override
     public CitaResponse reprogramarCita(
             Integer id,

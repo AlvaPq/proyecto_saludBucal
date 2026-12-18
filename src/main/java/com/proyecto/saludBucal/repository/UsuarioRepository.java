@@ -20,4 +20,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
 	long countByRolAndActivoTrue(Rol rol);
 	
+	boolean existsByPaciente_Id(Integer pacienteId);
+	Optional<Usuario> findByPaciente_Id(Integer pacienteId);
 }

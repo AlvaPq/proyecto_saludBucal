@@ -12,4 +12,5 @@ public interface UsuarioService {
     List<UsuarioResponse> listarUsuarios();
     UsuarioResponse buscarUsuarioPorId(Integer id);
     void cambiarEstadoUsuario(Integer id);
+    void actualizarPreferenciaRecordatorios(Boolean recibirRecordatorios);
 }

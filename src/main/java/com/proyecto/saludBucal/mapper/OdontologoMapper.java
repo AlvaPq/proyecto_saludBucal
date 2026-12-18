@@ -27,4 +27,10 @@ public class OdontologoMapper {
                 .apellidos(odontologo.getApellidos())
                 .build();
     }
+
+    public void actualizarDesdeRequest(OdontologoRequest request, Odontologo odontologo) {
+        odontologo.setDni(request.getDni());
+        odontologo.setNombres(request.getNombres());
+        odontologo.setApellidos(request.getApellidos());
+    }
 }

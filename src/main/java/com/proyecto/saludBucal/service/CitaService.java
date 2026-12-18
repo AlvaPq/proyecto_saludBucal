@@ -15,6 +15,7 @@ public interface CitaService {
     List<CitaResponse> listarCitasPorOdontologo(Integer odontologoId);
     List<CitaResponse> listarCitasPorFecha(LocalDate fecha);
     CitaResponse cancelarCita(Integer id);
+    CitaResponse atenderCita(Integer id);
     CitaResponse reprogramarCita(
             Integer id,
             LocalDate nuevaFecha,

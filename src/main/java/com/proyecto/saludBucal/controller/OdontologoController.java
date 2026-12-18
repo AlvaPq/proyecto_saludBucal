@@ -56,4 +56,14 @@ public class OdontologoController {
                 odontologoService.buscarOdontologoPorDni(dni)
         );
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}")
+    public ResponseEntity<OdontologoResponse> actualizarOdontologo(
+            @PathVariable Integer id,
+            @Valid @RequestBody OdontologoRequest request) {
+        return ResponseEntity.ok(
+                odontologoService.actualizarOdontologo(id, request)
+        );
+    }
 }

@@ -69,7 +69,7 @@ class UsuarioServiceImplTest {
         when(passwordEncoder.encode("Recepcion123"))
                 .thenReturn("HASH_ENCRIPTADO");
         when(usuarioMapper.toEntity(
-                request, "HASH_ENCRIPTADO", null))
+                request, "HASH_ENCRIPTADO", null, null))
                 .thenReturn(usuario);
         when(usuarioRepository.save(usuario))
                 .thenReturn(usuario);
@@ -86,7 +86,7 @@ class UsuarioServiceImplTest {
         verify(passwordEncoder).encode("Recepcion123");
         verify(usuarioRepository).save(usuario);
         verify(usuarioMapper).toEntity(
-                request, "HASH_ENCRIPTADO", null);
+                request, "HASH_ENCRIPTADO", null,null);
     }
     @Test
     void registrarUsuario_DebeLanzarExcepcionSiUsernameExiste() {
