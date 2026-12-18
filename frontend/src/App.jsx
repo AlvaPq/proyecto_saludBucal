@@ -10,6 +10,7 @@ import RegistrarAtencion from './RegistrarAtencion.jsx'
 import HistorialAtenciones from './HistorialAtenciones.jsx'
 import GestionUsuarios from './GestionUsuarios.jsx'
 import Odontograma from './Odontograma.jsx'
+import PortalPaciente from './PortalPaciente.jsx'
 
 export default function App() {
   const [acceso, setAcceso] = useState({ sesion: null, aviso: '' })
@@ -34,9 +35,15 @@ export default function App() {
 
   return (
     <ApiSesion.Provider value={fetchApi}>
-      <PanelSalud sesion={sesion} cerrarSesion={() => setAcceso({ sesion: null, aviso: '' })} />
+      {sesion.rol === 'PACIENTE'
+        ? <PortalPaciente sesion={sesion} cerrarSesion={cerrarSesion} />
+        : <PanelSalud sesion={sesion} cerrarSesion={cerrarSesion} />}
     </ApiSesion.Provider>
   )
+
+  function cerrarSesion() {
+    setAcceso({ sesion: null, aviso: '' })
+  }
 }
 
 const nombresRoles = {

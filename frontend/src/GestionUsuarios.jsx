@@ -1,41 +1,41 @@
 import { useEffect, useState } from 'react'
-import { useApi } from './apiSesion.js'
+import { leerRespuesta, useApi } from './apiSesion.js'
 
 const roles = {
   ADMIN: 'Administrador',
   RECEPCIONISTA: 'Recepcionista',
   ODONTOLOGO: 'Odontólogo',
+  PACIENTE: 'Paciente',
 }
 
-async function leerRespuesta(respuesta, mensaje) {
-  if (respuesta.ok) return respuesta.status === 204 ? null : respuesta.json()
-
-  const datos = await respuesta.json().catch(() => null)
-  const detalles = Object.values(datos?.detalles ?? {}).join(' ')
-  throw new Error(detalles || datos?.mensaje || mensaje)
+const fichasPorRol = {
+  ODONTOLOGO: { campo: 'odontologoId', ruta: '/api/odontologos', nombre: 'odontólogo', plural: 'odontólogos' },
+  PACIENTE: { campo: 'pacienteId', ruta: '/api/pacientes', nombre: 'paciente', plural: 'pacientes' },
 }
 
-function nombreOdontologo(odontologo) {
-  return `${odontologo.nombres} ${odontologo.apellidos}`
+function nombreFicha(ficha) {
+  return `${ficha.nombre ?? ficha.nombres} ${ficha.apellidos}`
 }
 
 export default function GestionUsuarios() {
   const fetchApi = useApi()
   const [usuarios, setUsuarios] = useState([])
-  const [odontologos, setOdontologos] = useState([])
+  const [catalogos, setCatalogos] = useState({})
   const [rol, setRol] = useState('RECEPCIONISTA')
   const [cargandoUsuarios, setCargandoUsuarios] = useState(true)
-  const [cargandoOdontologos, setCargandoOdontologos] = useState(true)
   const [errorUsuarios, setErrorUsuarios] = useState('')
-  const [errorOdontologos, setErrorOdontologos] = useState('')
   const [errorFormulario, setErrorFormulario] = useState('')
   const [errorEstado, setErrorEstado] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [cambiandoId, setCambiandoId] = useState(null)
   const [version, setVersion] = useState(0)
-  const requiereOdontologo = rol === 'ODONTOLOGO'
   const ocupado = guardando || cambiandoId !== null
+  const vinculo = fichasPorRol[rol]
+  const catalogo = catalogos[rol]
+  const cargandoCatalogos = Object.keys(catalogos).length < Object.keys(fichasPorRol).length
+  const asociados = vinculo ? new Set(usuarios.map((usuario) => usuario[vinculo.campo])) : new Set()
+  const disponibles = (catalogo?.fichas ?? []).filter((ficha) => !asociados.has(ficha.id))
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -47,20 +47,29 @@ export default function GestionUsuarios() {
       .catch((error) => { if (!signal.aborted) setErrorUsuarios(error.message) })
       .finally(() => { if (!signal.aborted) setCargandoUsuarios(false) })
 
-    fetchApi('/api/odontologos', { signal })
-      .then((respuesta) => leerRespuesta(respuesta, 'No se pudo cargar la lista de odontólogos.'))
-      .then((datos) => { if (!signal.aborted) setOdontologos(datos) })
-      .catch((error) => { if (!signal.aborted) setErrorOdontologos(error.message) })
-      .finally(() => { if (!signal.aborted) setCargandoOdontologos(false) })
+    async function cargarCatalogo(rolCatalogo, { ruta, plural }) {
+      const mensaje = `No se pudo cargar la lista de ${plural}.`
+      let resultado
+      try {
+        const respuesta = await fetchApi(ruta, { signal })
+        resultado = { fichas: await leerRespuesta(respuesta, mensaje) }
+      } catch (error) {
+        resultado = { error: error.message }
+      }
+      if (!signal.aborted) setCatalogos((actual) => ({ ...actual, [rolCatalogo]: resultado }))
+    }
+
+    for (const [rolCatalogo, ficha] of Object.entries(fichasPorRol)) {
+      cargarCatalogo(rolCatalogo, ficha)
+    }
 
     return () => controlador.abort()
   }, [fetchApi, version])
 
   function recargarListas() {
     setCargandoUsuarios(true)
-    setCargandoOdontologos(true)
+    setCatalogos({})
     setErrorUsuarios('')
-    setErrorOdontologos('')
     setErrorEstado('')
     setVersion((actual) => actual + 1)
   }
@@ -81,7 +90,14 @@ export default function GestionUsuarios() {
     }
 
     const usuario = { username, nombreCompleto, password, rol }
-    if (requiereOdontologo) usuario.odontologoId = Number(campos.get('odontologoId'))
+    if (vinculo) {
+      const fichaId = Number(campos.get(vinculo.campo))
+      if (!disponibles.some((ficha) => ficha.id === fichaId)) {
+        setErrorFormulario(`Selecciona un ${vinculo.nombre} disponible.`)
+        return
+      }
+      usuario[vinculo.campo] = fichaId
+    }
 
     setGuardando(true)
     try {
@@ -121,10 +137,6 @@ export default function GestionUsuarios() {
     }
   }
 
-  const asociados = new Set(usuarios.map((usuario) => usuario.odontologoId))
-  const disponibles = odontologos.filter((odontologo) => !asociados.has(odontologo.id))
-  const odontologosPorId = new Map(odontologos.map((odontologo) => [odontologo.id, odontologo]))
-
   return (
     <main className="seccion-amplia panel-usuarios" aria-labelledby="titulo-usuarios">
       <header className="encabezado-seccion">
@@ -133,7 +145,7 @@ export default function GestionUsuarios() {
           type="button"
           className="btn-secundario"
           onClick={recargarListas}
-          disabled={cargandoUsuarios || cargandoOdontologos || ocupado}
+          disabled={cargandoUsuarios || cargandoCatalogos || ocupado}
         >
           Actualizar listas
         </button>
@@ -164,28 +176,29 @@ export default function GestionUsuarios() {
                 <select name="rol" value={rol} onChange={(evento) => setRol(evento.target.value)}>
                   <option value="RECEPCIONISTA">Recepcionista</option>
                   <option value="ODONTOLOGO">Odontólogo</option>
+                  <option value="PACIENTE">Paciente</option>
                 </select>
               </label>
-              {requiereOdontologo && (
+              {vinculo && (
                 <label>
-                  Odontólogo asociado
-                  <select name="odontologoId" defaultValue="" required disabled={disponibles.length === 0 || cargandoOdontologos}>
-                    <option value="" disabled>Selecciona un odontólogo</option>
-                    {disponibles.map((odontologo) => (
-                      <option key={odontologo.id} value={odontologo.id}>
-                        {nombreOdontologo(odontologo)} · {odontologo.dni}
+                  Ficha de {vinculo.nombre}
+                  <select key={vinculo.campo} name={vinculo.campo} defaultValue="" required disabled={disponibles.length === 0}>
+                    <option value="" disabled>Selecciona un {vinculo.nombre}</option>
+                    {disponibles.map((ficha) => (
+                      <option key={ficha.id} value={ficha.id}>
+                        {nombreFicha(ficha)} · {ficha.dni}
                       </option>
                     ))}
                   </select>
-                  {cargandoOdontologos && <small role="status">Cargando odontólogos…</small>}
-                  {errorOdontologos && <small role="alert">{errorOdontologos}</small>}
-                  {!cargandoOdontologos && !errorOdontologos && disponibles.length === 0 && (
-                    <small>No hay odontólogos disponibles. Registra uno en Odontólogos si hace falta.</small>
+                  {!catalogo && <small role="status">Cargando {vinculo.plural}…</small>}
+                  {catalogo?.error && <small role="alert">{catalogo.error}</small>}
+                  {catalogo?.fichas && disponibles.length === 0 && (
+                    <small>No hay {vinculo.plural} sin cuenta de acceso.</small>
                   )}
                 </label>
               )}
               {errorFormulario && <p className="error" role="alert">{errorFormulario}</p>}
-              <button type="submit" disabled={requiereOdontologo && (disponibles.length === 0 || cargandoOdontologos || Boolean(errorOdontologos))}>
+              <button type="submit" disabled={Boolean(vinculo) && disponibles.length === 0}>
                 {guardando ? 'Creando…' : 'Crear cuenta'}
               </button>
             </fieldset>
@@ -193,7 +206,7 @@ export default function GestionUsuarios() {
         </section>
 
         <section className="tarjeta-lista" aria-labelledby="titulo-lista-usuarios">
-          <h2 id="titulo-lista-usuarios">Cuentas del personal</h2>
+          <h2 id="titulo-lista-usuarios">Cuentas registradas</h2>
           {cargandoUsuarios && <p role="status">Cargando usuarios…</p>}
           {errorUsuarios && <p className="error" role="alert">{errorUsuarios}</p>}
           {errorEstado && <p className="error" role="alert">{errorEstado}</p>}
@@ -211,12 +224,13 @@ export default function GestionUsuarios() {
                 </thead>
                 <tbody>
                   {usuarios.map((usuario) => {
-                    const odontologo = odontologosPorId.get(usuario.odontologoId)
+                    const campo = fichasPorRol[usuario.rol]?.campo
+                    const ficha = catalogos[usuario.rol]?.fichas?.find((item) => item.id === usuario[campo])
                     const accion = usuario.activo ? 'Desactivar' : 'Activar'
                     return (
                       <tr key={usuario.id}>
                         <td><strong>{usuario.nombreCompleto}</strong><small>{usuario.username}</small></td>
-                        <td>{roles[usuario.rol] || usuario.rol}{odontologo && <small>{nombreOdontologo(odontologo)}</small>}</td>
+                        <td>{roles[usuario.rol] || usuario.rol}{ficha && <small>{nombreFicha(ficha)}</small>}</td>
                         <td>
                           <span className={`usuario-estado ${usuario.activo ? 'usuario-estado-activo' : ''}`}>
                             {usuario.activo ? 'Activa' : 'Inactiva'}

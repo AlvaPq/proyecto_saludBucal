@@ -57,7 +57,7 @@ export default function IniciarSesion({ alIngresar, aviso }) {
 
         <div className="acceso-contenido">
           <header className="acceso-encabezado">
-            <p>Portal del personal</p>
+            <p>Personal y pacientes</p>
             <h1 id="titulo-acceso">Iniciar sesión</h1>
           </header>
 
