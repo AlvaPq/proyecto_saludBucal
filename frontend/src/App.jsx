@@ -54,9 +54,15 @@ const nombresRoles = {
 
 function PanelSalud({ sesion, cerrarSesion }) {
   const [pantalla, setPantalla] = useState('citas')
+  const [citaPorAtender, setCitaPorAtender] = useState(null)
   const esAdministrador = sesion.rol === 'ADMIN'
   const puedeGestionar = esAdministrador || sesion.rol === 'RECEPCIONISTA'
   const puedeRegistrarAtenciones = sesion.rol === 'ODONTOLOGO'
+
+  function abrirAtencion(cita = null) {
+    setCitaPorAtender(cita)
+    setPantalla('atencion')
+  }
 
   return (
     <div className="app-layout">
@@ -188,7 +194,7 @@ function PanelSalud({ sesion, cerrarSesion }) {
                   type="button"
                   className={`btn-sm ${pantalla === 'atencion' ? 'btn-secundario' : ''}`}
                   style={pantalla === 'atencion' ? { fontWeight: 700 } : { background: 'transparent', color: '#173333' }}
-                  onClick={() => setPantalla('atencion')}
+                  onClick={() => abrirAtencion()}
                 >
                   + Registrar Nueva Atención
                 </button>
@@ -223,6 +229,8 @@ function PanelSalud({ sesion, cerrarSesion }) {
           <ConsultarCitas
             puedeGestionar={puedeGestionar}
             irAProgramar={puedeGestionar ? () => setPantalla('programar-cita') : undefined}
+            odontologoId={puedeRegistrarAtenciones ? sesion.odontologoId : null}
+            atenderCita={abrirAtencion}
           />
         )}
 
@@ -231,11 +239,15 @@ function PanelSalud({ sesion, cerrarSesion }) {
         )}
 
         {pantalla === 'atencion' && puedeRegistrarAtenciones && (
-          <RegistrarAtencion volver={() => setPantalla('historial')} />
+          <RegistrarAtencion
+            key={citaPorAtender?.id ?? 'manual'}
+            citaPorAtender={citaPorAtender}
+            volver={() => setPantalla(citaPorAtender ? 'citas' : 'historial')}
+          />
         )}
 
         {pantalla === 'historial' && (
-          <HistorialAtenciones volver={puedeRegistrarAtenciones ? () => setPantalla('atencion') : undefined} />
+          <HistorialAtenciones volver={puedeRegistrarAtenciones ? () => abrirAtencion() : undefined} />
         )}
       </div>
     </div>

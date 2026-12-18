@@ -64,6 +64,7 @@ public class AuthServiceImpl implements AuthService {
                 .username(usuario.getUsername())
                 .nombreCompleto(usuario.getNombreCompleto())
                 .rol(usuario.getRol().name())
+                .odontologoId(usuario.getOdontologo() == null ? null : usuario.getOdontologo().getId())
                 .build();
     }
 }

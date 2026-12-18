@@ -18,4 +18,5 @@ public class LoginResponse {
     private String username;
     private String nombreCompleto;
     private String rol;
+    private Integer odontologoId;
 }

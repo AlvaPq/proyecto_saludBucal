@@ -1,16 +1,17 @@
 
 import { useEffect, useState } from 'react'
-import { useApi } from './apiSesion.js'
+import { leerRespuesta, useApi } from './apiSesion.js'
 
-export default function RegistrarAtencion({ volver }) {
+export default function RegistrarAtencion({ volver, citaPorAtender }) {
   const fetchApi = useApi()
   const [pacientes, setPacientes] = useState([])
-  const [cargando, setCargando] = useState(true)
+  const [cargando, setCargando] = useState(!citaPorAtender)
   const [guardando, setGuardando] = useState(false)
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (citaPorAtender) return
     const controlador = new AbortController()
 
     async function cargarPacientes() {
@@ -42,7 +43,7 @@ export default function RegistrarAtencion({ volver }) {
     cargarPacientes()
 
     return () => controlador.abort()
-  }, [fetchApi])
+  }, [citaPorAtender, fetchApi])
 
   async function guardarAtencion(evento) {
     evento.preventDefault()
@@ -51,11 +52,12 @@ export default function RegistrarAtencion({ volver }) {
     const campos = new FormData(formulario)
 
     const atencion = {
-      pacienteId: Number(campos.get('pacienteId')),
+      pacienteId: citaPorAtender?.pacienteId ?? Number(campos.get('pacienteId')),
       fecha: campos.get('fecha'),
       diagnostico: campos.get('diagnostico').trim(),
       tratamiento: campos.get('tratamiento').trim(),
     }
+    if (citaPorAtender) atencion.citaId = citaPorAtender.id
 
     setGuardando(true)
     setConfirmacion('')
@@ -70,18 +72,13 @@ export default function RegistrarAtencion({ volver }) {
         body: JSON.stringify(atencion),
       })
 
-      const datos = await respuesta.json().catch(() => null)
-
-      if (!respuesta.ok) {
-        const detalles = Object.values(datos?.detalles ?? {}).join(' ')
-        setError(detalles || datos?.mensaje || 'No se pudo registrar la atención.')
-        return
-      }
-
+      await leerRespuesta(respuesta, 'No se pudo registrar la atención.')
       formulario.reset()
-      setConfirmacion('Atención registrada correctamente.')
-    } catch {
-      setError('No se pudo conectar con el servidor. Inténtalo de nuevo.')
+      setConfirmacion(citaPorAtender
+        ? `Atención registrada. La cita #${citaPorAtender.id} quedó atendida.`
+        : 'Atención registrada correctamente.')
+    } catch (fallo) {
+      setError(fallo.message)
     } finally {
       setGuardando(false)
     }
@@ -93,7 +90,7 @@ export default function RegistrarAtencion({ volver }) {
         <h1>Registrar atención clínica</h1>
         {volver && (
           <button type="button" className="btn-secundario" onClick={volver} disabled={guardando}>
-            ← Ver Historial
+            {citaPorAtender ? '← Volver a citas' : '← Ver Historial'}
           </button>
         )}
       </div>
@@ -102,74 +99,85 @@ export default function RegistrarAtencion({ volver }) {
         <p role="status">Cargando pacientes…</p>
       )}
 
-      {!cargando && pacientes.length === 0 && !error && (
+      {citaPorAtender && (
+        <p>
+          <strong>{citaPorAtender.pacienteNombre}</strong>
+          {' · Cita #'}{citaPorAtender.id}{' · '}{citaPorAtender.fecha}{' a las '}{citaPorAtender.hora.slice(0, 5)}
+        </p>
+      )}
+
+      {!citaPorAtender && !cargando && pacientes.length === 0 && !error && (
         <p role="status">
           No hay pacientes registrados. Primero debes registrar un paciente.
         </p>
       )}
 
-      <form onSubmit={guardarAtencion}>
-        <div className="campo-cita">
-          <label htmlFor="atencion-paciente">Paciente</label>
+      {!(citaPorAtender && confirmacion) && (
+        <form onSubmit={guardarAtencion} aria-busy={guardando}>
+          {!citaPorAtender && (
+            <div className="campo-cita">
+              <label htmlFor="atencion-paciente">Paciente</label>
 
-          <select
-            id="atencion-paciente"
-            name="pacienteId"
-            defaultValue=""
-            disabled={cargando || guardando || pacientes.length === 0}
-            required>
-            <option value="" disabled>
-              Selecciona un paciente
-            </option>
+              <select
+                id="atencion-paciente"
+                name="pacienteId"
+                defaultValue=""
+                disabled={cargando || guardando || pacientes.length === 0}
+                required>
+                <option value="" disabled>
+                  Selecciona un paciente
+                </option>
 
-            {pacientes.map((paciente) => (
-              <option key={paciente.id} value={paciente.id}>
-                {paciente.nombre} {paciente.apellidos} ({paciente.dni})
-              </option>
-            ))}
-          </select>
-        </div>
+                {pacientes.map((paciente) => (
+                  <option key={paciente.id} value={paciente.id}>
+                    {paciente.nombre} {paciente.apellidos} ({paciente.dni})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-        <label>
-          Fecha de atención
-          <input
-            name="fecha"
-            type="date"
-            disabled={guardando}
-            required
-          />
-        </label>
+          <label>
+            Fecha de atención
+            <input
+              name="fecha"
+              type="date"
+              disabled={guardando}
+              required
+            />
+          </label>
 
-        <label>
-          Diagnóstico
-          <textarea
-            name="diagnostico"
-            maxLength={2000}
-            rows={4}
-            placeholder="Describe el diagnóstico del paciente"
-            disabled={guardando}
-            required
-          />
-        </label>
+          <label>
+            Diagnóstico
+            <textarea
+              name="diagnostico"
+              maxLength={2000}
+              rows={4}
+              placeholder="Describe el diagnóstico del paciente"
+              disabled={guardando}
+              required
+            />
+          </label>
 
-        <label>
-          Tratamiento
-          <textarea
-            name="tratamiento"
-            maxLength={2000}
-            rows={4}
-            placeholder="Describe el tratamiento realizado"
-            disabled={guardando}
-            required
-          />
-        </label>
+          <label>
+            Tratamiento
+            <textarea
+              name="tratamiento"
+              maxLength={2000}
+              rows={4}
+              placeholder="Describe el tratamiento realizado"
+              disabled={guardando}
+              required
+            />
+          </label>
 
-        <button
-          type="submit"
-          disabled={cargando || guardando || pacientes.length === 0}>
-          {guardando ? 'Guardando…' : 'Registrar atención'}
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={guardando || (!citaPorAtender && (cargando || pacientes.length === 0))}>
+            {guardando ? 'Guardando…' : 'Registrar atención'}
+          </button>
+        </form>
+      )}
 
       {confirmacion && (
         <p className="confirmacion" role="status">

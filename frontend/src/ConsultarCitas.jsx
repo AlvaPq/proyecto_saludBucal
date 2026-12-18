@@ -12,7 +12,7 @@ function opcionesDe(citas, claveId, claveNombre) {
   return Array.from(opciones).sort((a, b) => a[1].localeCompare(b[1], 'es') || a[0] - b[0])
 }
 
-export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar }) {
+export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar, odontologoId, atenderCita }) {
   const fetchApi = useApi()
   const [citas, setCitas] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -24,6 +24,7 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
   const [filtroOdontologo, setFiltroOdontologo] = useState('')
   const [citaEnEdicion, setCitaEnEdicion] = useState(null)
   const [procesandoId, setProcesandoId] = useState(null)
+  const muestraAcciones = puedeGestionar || odontologoId != null
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -168,7 +169,7 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                 <th>Paciente</th>
                 <th>Odontólogo</th>
                 <th>Estado</th>
-                {puedeGestionar && <th>Acciones</th>}
+                {muestraAcciones && <th>Acciones</th>}
               </tr>
             </thead>
             <tbody>
@@ -184,9 +185,9 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                       {c.estado}
                     </span>
                   </td>
-                  {puedeGestionar && (
+                  {muestraAcciones && (
                     <td>
-                      {c.estado === 'PROGRAMADA' ? (
+                      {c.estado === 'PROGRAMADA' && puedeGestionar ? (
                         <div className="acciones-cita">
                           <button
                             type="button"
@@ -209,6 +210,10 @@ export default function ConsultarCitas({ irAProgramar, volver, puedeGestionar })
                             {procesandoId === c.id ? 'Cancelando…' : 'Cancelar'}
                           </button>
                         </div>
+                      ) : c.estado === 'PROGRAMADA' && odontologoId != null && c.odontologoId === odontologoId ? (
+                        <button type="button" className="btn-sm" onClick={() => atenderCita(c)}>
+                          Atender cita
+                        </button>
                       ) : (
                         <span className="texto-muted">—</span>
                       )}
